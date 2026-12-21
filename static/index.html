@@ -7,7 +7,7 @@
   <meta name="description" content="韩语语法检索器：输入韩语语法形式或中文说明，找到原书扫描页。">
   <title>韩语语法检索器</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=5">
-  <link rel="stylesheet" href="/static/style.css?v=21">
+  <link rel="stylesheet" href="/static/style.css?v=24">
 </head>
 <body data-page="home">
   <!-- 顶部三模式：语法检索 / 页码检索 / 国语文法目录始终位于界面最上方 -->
@@ -210,47 +210,28 @@
         <header class="guoyu-head">
           <div class="guoyu-heading">
             <span class="guoyu-seal" aria-hidden="true">国</span>
-            <div>
-              <div class="guoyu-kicker">국어문법 · 서정수</div>
-              <h1 id="guoyuTitle">国语文法</h1>
-            </div>
-          </div>
-          <p class="guoyu-tagline">沿原书目录读语法体系，或按句式直达韩文原著。</p>
-          <div class="guoyu-stats" aria-label="目录规模">
-            <span><b>24</b> 章正文</span>
-            <span><b>3</b> 个附录入口</span>
-            <span><b>509</b> 个目录节点</span>
-            <span><b>90</b> 条首批句式</span>
+            <h1 id="guoyuTitle">国语文法</h1>
           </div>
         </header>
 
         <div class="guoyu-switch" role="tablist" aria-label="国语文法浏览方式">
           <button type="button" class="guoyu-switch-btn active" id="guoyuTreeTab" role="tab" aria-selected="true" aria-controls="guoyuTreePanel" data-pane="tree">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14"></path><path d="M9 5v14"></path></svg>
-            <span><strong>章节树</strong><small>按原书体系展开</small></span>
+            <strong>章节树</strong>
           </button>
           <button type="button" class="guoyu-switch-btn" id="guoyuExprTab" role="tab" aria-selected="false" aria-controls="guoyuExprPanel" data-pane="expr">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"></path><circle cx="19" cy="17" r="1.6"></circle></svg>
-            <span><strong>句式索引</strong><small>韩文形式 · 中文释义</small></span>
+            <strong>句式索引</strong>
           </button>
-        </div>
-
-        <div class="guoyu-filter-wrap">
-          <div class="guoyu-filter-box">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.6 4.6"></path></svg>
-            <input id="guoyuFilter" type="search" autocomplete="off" spellcheck="false" maxlength="80" placeholder="筛选目录或句式，例如 연결어미、条件、-(으)면" aria-label="筛选国语文法目录与句式">
-            <button type="button" class="guoyu-filter-clear" id="guoyuFilterClear" aria-label="清除筛选" hidden>×</button>
-          </div>
-          <span class="guoyu-filter-meta" id="guoyuFilterMeta" aria-live="polite"></span>
         </div>
 
         <div id="guoyuMessage" class="guoyu-message" role="status" hidden></div>
 
         <div class="guoyu-panel" id="guoyuTreePanel" role="tabpanel" aria-labelledby="guoyuTreeTab">
           <div class="guoyu-section-head">
-            <div>
-              <h2>原书章节树</h2>
-              <p>按章展开目录；点标题行直接翻到原书并标出该行。</p>
+            <div class="guoyu-title-row">
+              <h2>章节目录</h2>
+              <span class="guoyu-count" id="guoyuFilterMeta" aria-live="polite"></span>
             </div>
             <div class="guoyu-tree-actions">
               <button type="button" class="guoyu-mini-btn" id="guoyuExpandAll">全部展开</button>
@@ -263,24 +244,18 @@
 
         <div class="guoyu-panel" id="guoyuExprPanel" role="tabpanel" aria-labelledby="guoyuExprTab" hidden>
           <div class="expr-head">
-            <div>
+            <div class="guoyu-title-row">
               <h2>句式索引</h2>
-              <p id="exprMeta">正在读取句式目录…</p>
+              <span class="guoyu-count" id="exprMeta" aria-live="polite">正在读取…</span>
             </div>
             <div class="expr-sort" role="group" aria-label="句式排序方式">
-              <span class="expr-sort-label">排序</span>
               <div class="expr-sort-switch">
                 <button type="button" class="expr-sort-btn active" data-sort="category" aria-pressed="true">按功能分类</button>
                 <button type="button" class="expr-sort-btn" data-sort="alpha" aria-pressed="false">가나다 字母</button>
-                <button type="button" class="expr-sort-btn" data-sort="page" aria-pressed="false">原书页码</button>
               </div>
             </div>
           </div>
           <div id="guoyuExprList" class="guoyu-expr-list"></div>
-          <div id="guoyuExprEmpty" class="guoyu-empty" hidden>
-            <strong>没有找到匹配的句式</strong>
-            <span>换一个更短的韩文或中文关键词，或切回「章节树」按目录查找。</span>
-          </div>
         </div>
       </div>
     </section>
@@ -331,6 +306,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=21" defer></script>
+  <script src="/static/app.js?v=24" defer></script>
 </body>
 </html>

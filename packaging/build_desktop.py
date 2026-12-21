@@ -56,6 +56,18 @@ def main() -> int:
             raise SystemExit(f"missing pages: {book}")
         print(f"[build] staging pages/{book}: {n}", flush=True)
 
+    # Optional private corpus profiles used by the full-text/concept search.
+    # They are data files supplied by the user (never committed); when present
+    # in the build workspace, bundle them beside the database so Chinese and
+    # Korean homepage searches for 《国语文法》 keep working in the frozen app.
+    profile_files = [
+        ROOT / "data" / name
+        for name in ("guoyu_toc.json", "guoyu_back.json", "guoyu_terms.json")
+    ]
+    profile_files = [p for p in profile_files if p.is_file()]
+    if profile_files:
+        print("[build] staging corpus profiles:", ", ".join(p.name for p in profile_files), flush=True)
+
     dist = BUILD / "dist"
     work = BUILD / "pyinstaller"
     spec = BUILD / "spec"
@@ -94,6 +106,9 @@ def main() -> int:
         "--exclude-module", "PIL",
         str(ROOT / "desktop_app.py"),
     ]
+    for profile in profile_files:
+        # --add-data entries must precede the script path; insert before it.
+        cmd[-1:-1] = ["--add-data", f"{profile};data"]
     t0 = time.time()
     print("[build] starting PyInstaller...", flush=True)
     subprocess.run(cmd, check=True, cwd=ROOT)
