@@ -28,3 +28,7 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local acceptance screenshots may contain copyrighted book pages
+/docs/screenshots/
+/assets/app_icon.png

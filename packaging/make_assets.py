@@ -84,16 +84,15 @@ def make_splash(icon: Image.Image) -> Image.Image:
     for i, (ch, cw) in enumerate(zip(title, widths)):
         d.text((x, 158), ch, font=font, fill="#2072EC" if i >= 5 else "#202B3A", anchor="la")
         x += cw
-    sub = "正在启动本地三书检索…"
+    sub = "正在启动检索功能"
     f2 = regular(15)
     sw = d.textlength(sub, font=f2)
     d.text(((w - sw) / 2, 225), sub, font=f2, fill="#73859B", anchor="la")
     # Thin progress accent under the subtitle.
     bar_w, bar_h = 154, 4
     bx = (w - bar_w) // 2
-    d.rounded_rectangle((bx, 278, bx + bar_w, 278 + bar_h), radius=2, fill="#DDEAFF")
-    d.rounded_rectangle((bx, 278, bx + 102, 278 + bar_h), radius=2, fill="#2F7DF6")
-    d.text((w / 2, 320), "离线运行 · 原书页面均在本机", font=regular(11), fill="#9AA9BC", anchor="mm")
+    d.rounded_rectangle((bx, 282, bx + bar_w, 282 + bar_h), radius=2, fill="#DDEAFF")
+    d.rounded_rectangle((bx, 282, bx + 102, 282 + bar_h), radius=2, fill="#2F7DF6")
     return bg
 
 

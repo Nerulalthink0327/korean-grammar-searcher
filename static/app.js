@@ -1,19 +1,23 @@
-/* 韩语语法检索器 v10 — 原生前端 · Youdao-inspired clean dictionary UI
-   两个独立页面：首页（搜索框＋键盘＋历史）与结果页（返回首页＋再次搜索＋三书结果）。
-   1) 韩语두벌식屏幕键盘  2) 两本条目书的对照检索  3) 国语文法按页阅读  4) 原书高亮查看器 */
+/* 韩语语法检索器 v11 — 原生前端 · Youdao-inspired clean dictionary UI
+   三个独立页面：语法首页（搜索框＋键盘＋历史）、独立结果页、原书页码检索页。
+   1) 韩语두벌식屏幕键盘（桌面可缩放）  2) 三书对照检索  3) 按原书印刷页码翻页  4) 原书查看器 */
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
   const el = {
+    modeNav: $("modeNav"), grammarTab: $("grammarTab"), pageTab: $("pageTab"),
     homeView: $("homeView"),
     searchForm: $("searchForm"), searchInput: $("searchInput"), inputClear: $("inputClear"), searchBtn: $("searchBtn"),
     searchHistory: $("searchHistory"), historyChips: $("historyChips"), historyClear: $("historyClear"),
-    keyboardToggle: $("keyboardToggle"), keyboardToggleLabel: $("keyboardToggleLabel"), keyboardPanel: $("keyboardPanel"), keyboardBody: $("keyboardBody"), keyboard: $("keyboard"), shiftState: $("shiftState"),
+    keyboardToggle: $("keyboardToggle"), keyboardToggleLabel: $("keyboardToggleLabel"), keyboardDock: $("keyboardDock"), keyboardPanel: $("keyboardPanel"), keyboardBody: $("keyboardBody"), keyboard: $("keyboard"), shiftState: $("shiftState"),
+    kbZoomOut: $("kbZoomOut"), kbZoomIn: $("kbZoomIn"), kbZoomLabel: $("kbZoomLabel"),
     backHomeBtn: $("backHomeBtn"), resultsSearchForm: $("resultsSearchForm"), resultsSearchInput: $("resultsSearchInput"), resultsInputClear: $("resultsInputClear"),
     resultsView: $("resultsView"),
     resultTitle: $("resultTitle"), resultMeta: $("resultMeta"), resultNotice: $("resultNotice"), bookFilter: $("bookFilter"),
     entryColumns: $("entryColumns"), systemWrap: $("systemWrap"), emptyWrap: $("emptyWrap"),
+    pageLookupView: $("pageLookupView"), pageBooks: $("pageBooks"), pageLookupForm: $("pageLookupForm"), pageSelected: $("pageSelected"), pageSelectedTitle: $("pageSelectedTitle"),
+    pageInput: $("pageInput"), pageMessage: $("pageMessage"), numPad: $("numPad"), pageJump: $("pageJump"),
     viewer: $("viewer"), viewerBook: $("viewerBook"), viewerTitle: $("viewerTitle"), viewerRaw: $("viewerRaw"),
     viewerClose: $("viewerClose"), viewerFit: $("viewerFit"), zoomOut: $("zoomOut"), zoomIn: $("zoomIn"), zoomLabel: $("zoomLabel"),
     viewerStage: $("viewerStage"), viewerLoading: $("viewerLoading"), viewerScroll: $("viewerScroll"),
@@ -24,7 +28,7 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   // Packaged desktop window: keep every interaction in-app; no external browser tab.
   const IS_DESKTOP_APP = new URLSearchParams(location.search).get("app") === "desktop";
-  if (IS_DESKTOP_APP) el.viewerRaw.hidden = true;
+  if (IS_DESKTOP_APP) { el.viewerRaw.hidden = true; document.body.classList.add("desktop-input"); }
 
   const META = {
     latest: { emblem: "新", title: "最新韩国语语法2", short: "最新语法2", kind: "教师用语法参考书", mode: "按语法条目编排", accent: "#2f7df6", tint: "#eaf3ff" },
@@ -32,7 +36,11 @@
     guoyu: { emblem: "国", title: "国语文法", short: "国语文法", kind: "学术语法专著 · 韩文原著", mode: "按语法体系分章论述", accent: "#2563c9", tint: "#eaf3ff" },
   };
   const BOOK_PAGES = { latest: 930, baifeng: 621, guoyu: 1517 };
-  const state = { query: "", filter: "all", seq: 0, abort: null, toc: null, highlight: [], history: [], viewer: { open: false, seq: 0 } };
+  // 原书印刷页码 → PDF 页：PDF = 印刷页 + offset。例：国语文法 p.1031 → PDF 1035。
+  const PRINT_OFFSET = { latest: 24, baifeng: 15, guoyu: 4 };
+  const PRINT_MAX = { latest: 906, baifeng: 606, guoyu: 1513 };
+  const KB_ZOOM_LEVELS = [0.8, 1, 1.2];
+  const state = { mode: "grammar", query: "", filter: "all", seq: 0, abort: null, toc: null, highlight: [], history: [], kbZoomIndex: 2, pageBook: "", viewer: { open: false, seq: 0 } };
 
   function make(tag, className, text) {
     const n = document.createElement(tag);
@@ -331,6 +339,86 @@
     renderHistory();
     el.searchInput.focus({ preventScroll: true });
   }
+  function setKeyboardScale(index) {
+    state.kbZoomIndex = Math.max(0, Math.min(KB_ZOOM_LEVELS.length - 1, index));
+    const scale = KB_ZOOM_LEVELS[state.kbZoomIndex];
+    el.homeView.style.setProperty("--kb-scale", String(scale));
+    el.kbZoomLabel.textContent = Math.round(scale * 100) + "%";
+    el.kbZoomOut.disabled = state.kbZoomIndex === 0;
+    el.kbZoomIn.disabled = state.kbZoomIndex === KB_ZOOM_LEVELS.length - 1;
+    // Deliberately session-only: every app launch or page refresh starts at 100%.
+  }
+  function loadKeyboardScale() {
+    if (IS_DESKTOP_APP) setKeyboardScale(1); else el.kbZoomLabel.textContent = "100%";
+  }
+
+  /* ---------- 页码检索：印刷页校验 → PDF 页 → 原书查看器 ---------- */
+  function setModeUI(mode) {
+    state.mode = mode;
+    const pages = mode === "pages";
+    el.grammarTab.classList.toggle("active", !pages); el.pageTab.classList.toggle("active", pages);
+    el.grammarTab.setAttribute("aria-selected", String(!pages)); el.pageTab.setAttribute("aria-selected", String(pages));
+  }
+  function pageMessage(kind, text) {
+    el.pageMessage.className = "page-message " + kind;
+    el.pageMessage.textContent = text;
+    el.pageMessage.hidden = !text;
+  }
+  function selectPageBook(book, quiet) {
+    const ok = Boolean(META[book] && PRINT_MAX[book]);
+    state.pageBook = ok ? book : "";
+    for (const b of el.pageBooks.querySelectorAll(".page-book")) b.setAttribute("aria-checked", String(b.dataset.book === state.pageBook));
+    el.pageSelected.classList.toggle("empty", !ok);
+    el.pageSelectedTitle.textContent = ok ? `${META[book].title} · 原书 1–${PRINT_MAX[book]} 页` : "尚未选择";
+    if (!quiet) pageMessage("", "");
+  }
+  function showPageLookup(push, opts) {
+    opts = opts || {};
+    if (state.abort) state.abort.abort();
+    state.seq++;
+    state.query = ""; state.filter = "all";
+    el.homeView.hidden = true; el.resultsView.hidden = true; el.pageLookupView.hidden = false;
+    document.body.dataset.page = "pages";
+    document.title = "页码检索 - 韩语语法检索器";
+    setModeUI("pages");
+    // Every entry into this screen is described completely by its URL/options.
+    // In particular, browser Back to plain ?view=pages must not leave a stale
+    // book or page number from the previous entry behind.
+    selectPageBook(opts.book || "", true);
+    el.pageInput.value = opts.printed !== undefined && opts.printed !== null ? String(opts.printed) : "";
+    if (opts.message !== undefined) pageMessage(opts.message.kind || "", opts.message.text || ""); else pageMessage("", "");
+    if (push) {
+      const u = new URL(location.href);
+      u.searchParams.delete("q"); u.searchParams.delete("book"); u.searchParams.delete("page");
+      u.searchParams.set("view", "pages");
+      history.pushState({ page: "pages" }, "", u.pathname + u.search + u.hash);
+    }
+    window.scrollTo(0, 0);
+  }
+  function pageUrl(book, printed) {
+    const u = new URL(location.href);
+    u.searchParams.delete("q"); u.searchParams.delete("page");
+    u.searchParams.set("view", "pages"); u.searchParams.set("book", book);
+    if (printed !== null && printed !== undefined) u.searchParams.set("page", String(printed));
+    return u.pathname + u.search;
+  }
+  async function submitPageLookup(opts) {
+    opts = opts || {};
+    const book = state.pageBook, raw = el.pageInput.value.trim();
+    if (!book) { pageMessage("error", "请先选择要检索的书籍"); return false; }
+    if (!raw) { pageMessage("error", "请输入原书页码"); return false; }
+    if (!/^\d+$/.test(raw)) { pageMessage("error", "页码只能是阿拉伯数字，例如 1031。"); return false; }
+    const printed = Number(raw);
+    if (!Number.isSafeInteger(printed) || printed < 1 || printed > PRINT_MAX[book]) {
+      pageMessage("error", `《${META[book].title}》中没有原书第 ${raw} 页，可检索范围为 1–${PRINT_MAX[book]} 页。`);
+      return false;
+    }
+    const pdfPage = printed + PRINT_OFFSET[book];
+    if (opts.push !== false) history.pushState({ page: "pages", book, printed }, "", pageUrl(book, printed));
+    pageMessage("", "");
+    await openBookPage(book, pdfPage, `${META[book].short} · 原书第 ${printed} 页`, book);
+    return true;
+  }
   function updateFilterUI() {
     for (const b of el.bookFilter.querySelectorAll(".filter-btn")) b.classList.toggle("active", b.dataset.book === state.filter);
   }
@@ -339,15 +427,18 @@
     const u = new URL(location.href);
     u.searchParams.delete("q");
     u.searchParams.delete("book");
+    u.searchParams.delete("view");
+    u.searchParams.delete("page");
     return u.pathname + u.search + u.hash;
   }
   function showHome(push) {
     state.seq++;
     if (state.abort) state.abort.abort();
     state.query = ""; state.filter = "all";
-    el.resultsView.hidden = true; el.homeView.hidden = false;
+    el.resultsView.hidden = true; el.pageLookupView.hidden = true; el.homeView.hidden = false;
     document.body.dataset.page = "home";
     document.title = "韩语语法检索器";
+    setModeUI("grammar");
     el.searchInput.value = ""; el.inputClear.hidden = true;
     el.resultsSearchInput.value = ""; el.resultsInputClear.hidden = true;
     setKeyboardOpen(true);
@@ -379,13 +470,15 @@
     const url = "/api/search?q=" + encodeURIComponent(q) + "&book=" + state.filter + "&limit=6";
     if (opts.push) {
       const u = new URL(location.href); u.searchParams.set("q", q);
+      u.searchParams.delete("view"); u.searchParams.delete("page");
       if (state.filter === "all") u.searchParams.delete("book"); else u.searchParams.set("book", state.filter);
       history.pushState({ page: "results", q, book: state.filter }, "", u.pathname + u.search);
     }
     // Switch screens: the home page is completely hidden while results are shown.
-    el.homeView.hidden = true; el.resultsView.hidden = false;
+    el.homeView.hidden = true; el.pageLookupView.hidden = true; el.resultsView.hidden = false;
     document.body.dataset.page = "results";
     document.title = q + " - 韩语语法检索器";
+    setModeUI("grammar");
     setKeyboardOpen(false);
     window.scrollTo(0, 0);
     el.resultTitle.replaceChildren(document.createTextNode("「"), make("span", "q", q), document.createTextNode("」的检索结果"));
@@ -688,8 +781,13 @@
     const left = cx * v.width * v.zoom - sc.clientWidth / 2, top = cy * v.height * v.zoom - sc.clientHeight / 2;
     requestAnimationFrame(() => { sc.scrollLeft = Math.max(0, left); sc.scrollTop = Math.max(0, top); });
   }
-  function closeViewer() {
+  function closeViewer(fromHistory) {
     const v = state.viewer; v.open = false; v.seq++; v.pageSeq++; el.viewer.hidden = true; el.viewerImg.removeAttribute("src"); syncBodyLock();
+    // Closing a page-lookup result with × leaves a clean lookup URL (no stale ?page).
+    if (fromHistory !== true && state.mode === "pages" && new URLSearchParams(location.search).get("page")) {
+      const u = new URL(location.href); u.searchParams.delete("page");
+      history.replaceState({ page: "pages" }, "", u.pathname + u.search + u.hash);
+    }
   }
   // drag-to-pan (mouse / pen); touch keeps native inertial scroll
   let drag = null;
@@ -714,6 +812,24 @@
   el.resultsSearchInput.addEventListener("input", () => { el.resultsInputClear.hidden = !el.resultsSearchInput.value.length; });
   el.resultsInputClear.addEventListener("click", () => { el.resultsSearchInput.value = ""; el.resultsInputClear.hidden = true; el.resultsSearchInput.focus({ preventScroll: true }); });
   el.backHomeBtn.addEventListener("click", () => showHome(true));
+  el.grammarTab.addEventListener("click", () => { if (state.mode !== "pages") return; showHome(true); });
+  el.pageTab.addEventListener("click", () => { if (state.mode === "pages") return; showPageLookup(true); });
+  el.kbZoomOut.addEventListener("click", () => setKeyboardScale(state.kbZoomIndex - 1));
+  el.kbZoomIn.addEventListener("click", () => setKeyboardScale(state.kbZoomIndex + 1));
+  el.pageBooks.addEventListener("click", (e) => {
+    const b = e.target.closest(".page-book"); if (!b) return;
+    selectPageBook(b.dataset.book);
+  });
+  el.numPad.addEventListener("click", (e) => {
+    const key = e.target.closest(".num-key"); if (!key) return;
+    const digit = key.dataset.digit, action = key.dataset.pageAction;
+    if (digit !== undefined) { if (el.pageInput.value.length < 7) el.pageInput.value += digit; }
+    else if (action === "back") el.pageInput.value = el.pageInput.value.slice(0, -1);
+    else if (action === "clear") el.pageInput.value = "";
+    pageMessage("", "");
+  });
+  el.pageLookupForm.addEventListener("submit", (e) => { e.preventDefault(); submitPageLookup({ push: true }); });
+  el.pageInput.addEventListener("input", () => pageMessage("", ""));
   el.historyChips.addEventListener("click", (e) => {
     const chip = e.target.closest(".history-chip"); if (!chip) return;
     setInputValue(chip.dataset.query);
@@ -755,10 +871,19 @@
   window.addEventListener("popstate", () => bootFromLocation(false));
   function bootFromLocation(pushStateUnused) {
     const p = new URLSearchParams(location.search), q = (p.get("q") || "").trim(), b = p.get("book") || "all";
+    if (!el.tocModal.hidden) closeToc();
+    if (!el.viewer.hidden) closeViewer(true);
+    if (p.get("view") === "pages") {
+      const pageRaw = (p.get("page") || "").trim();
+      showPageLookup(false, { book: META[b] ? b : undefined, printed: /^\d+$/.test(pageRaw) ? pageRaw : undefined });
+      if (META[b] && /^\d+$/.test(pageRaw)) submitPageLookup({ push: false });
+      return;
+    }
     if (q) runSearch(q, { filter: ["latest", "baifeng", "guoyu"].includes(b) ? b : "all" });
     else showHome(false);
   }
   buildKeyboard();
+  loadKeyboardScale();
   state.history = loadHistory();
   renderHistory();
   bootFromLocation();
