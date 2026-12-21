@@ -1,0 +1,765 @@
+/* 韩语语法检索器 v10 — 原生前端 · Youdao-inspired clean dictionary UI
+   两个独立页面：首页（搜索框＋键盘＋历史）与结果页（返回首页＋再次搜索＋三书结果）。
+   1) 韩语두벌식屏幕键盘  2) 两本条目书的对照检索  3) 国语文法按页阅读  4) 原书高亮查看器 */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    homeView: $("homeView"),
+    searchForm: $("searchForm"), searchInput: $("searchInput"), inputClear: $("inputClear"), searchBtn: $("searchBtn"),
+    searchHistory: $("searchHistory"), historyChips: $("historyChips"), historyClear: $("historyClear"),
+    keyboardToggle: $("keyboardToggle"), keyboardToggleLabel: $("keyboardToggleLabel"), keyboardPanel: $("keyboardPanel"), keyboardBody: $("keyboardBody"), keyboard: $("keyboard"), shiftState: $("shiftState"),
+    backHomeBtn: $("backHomeBtn"), resultsSearchForm: $("resultsSearchForm"), resultsSearchInput: $("resultsSearchInput"), resultsInputClear: $("resultsInputClear"),
+    resultsView: $("resultsView"),
+    resultTitle: $("resultTitle"), resultMeta: $("resultMeta"), resultNotice: $("resultNotice"), bookFilter: $("bookFilter"),
+    entryColumns: $("entryColumns"), systemWrap: $("systemWrap"), emptyWrap: $("emptyWrap"),
+    viewer: $("viewer"), viewerBook: $("viewerBook"), viewerTitle: $("viewerTitle"), viewerRaw: $("viewerRaw"),
+    viewerClose: $("viewerClose"), viewerFit: $("viewerFit"), zoomOut: $("zoomOut"), zoomIn: $("zoomIn"), zoomLabel: $("zoomLabel"),
+    viewerStage: $("viewerStage"), viewerLoading: $("viewerLoading"), viewerScroll: $("viewerScroll"),
+    viewerSizer: $("viewerSizer"), pageWrap: $("pageWrap"), viewerImg: $("viewerImg"), viewerOverlay: $("viewerOverlay"),
+    viewerPrev: $("viewerPrev"), viewerNext: $("viewerNext"), viewerCounter: $("viewerCounter"), viewerSub: $("viewerSub"),
+    tocModal: $("tocModal"), tocClose: $("tocClose"), tocList: $("tocList"),
+  };
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Packaged desktop window: keep every interaction in-app; no external browser tab.
+  const IS_DESKTOP_APP = new URLSearchParams(location.search).get("app") === "desktop";
+  if (IS_DESKTOP_APP) el.viewerRaw.hidden = true;
+
+  const META = {
+    latest: { emblem: "新", title: "最新韩国语语法2", short: "最新语法2", kind: "教师用语法参考书", mode: "按语法条目编排", accent: "#2f7df6", tint: "#eaf3ff" },
+    baifeng: { emblem: "白", title: "白峰子韩国语语法词典", short: "白峰子词典", kind: "语法词典", mode: "按词尾、惯用型立目", accent: "#1791e0", tint: "#e8f6ff" },
+    guoyu: { emblem: "国", title: "国语文法", short: "国语文法", kind: "学术语法专著 · 韩文原著", mode: "按语法体系分章论述", accent: "#2563c9", tint: "#eaf3ff" },
+  };
+  const BOOK_PAGES = { latest: 930, baifeng: 621, guoyu: 1517 };
+  const state = { query: "", filter: "all", seq: 0, abort: null, toc: null, highlight: [], history: [], viewer: { open: false, seq: 0 } };
+
+  function make(tag, className, text) {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function svgIcon(paths, view = "0 0 24 24") {
+    return '<svg viewBox="' + view + '" aria-hidden="true">' + paths + "</svg>";
+  }
+  const ICON_INFO = svgIcon('<circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 7.6v.3"></path>');
+  const ICON_BOOK = svgIcon('<path d="M4 5.5c2.5-.8 5.1-.8 7.8.5v13c-2.7-1.3-5.3-1.3-7.8-.5v-13ZM20 5.5c-2.5-.8-5.1-.8-7.8.5v13c2.7-1.3 5.3-1.3 7.8-.5v-13Z"></path>');
+  const ICON_TOC = svgIcon('<path d="M5 6h14M5 12h14M5 18h9"></path>');
+
+  /* ======================================================================
+     1. 한글 두벌식 — click-to-compose Hangul
+     ====================================================================== */
+  const CHO = ["ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+  const JUNG = ["ㅏ", "ㅐ", "ㅑ", "ㅒ", "ㅓ", "ㅔ", "ㅕ", "ㅖ", "ㅗ", "ㅘ", "ㅙ", "ㅚ", "ㅛ", "ㅜ", "ㅝ", "ㅞ", "ㅟ", "ㅠ", "ㅡ", "ㅢ", "ㅣ"];
+  const JONG = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+  const CHO_INDEX = new Map(CHO.map((j, i) => [j, i]));
+  const JUNG_INDEX = new Map(JUNG.map((j, i) => [j, i]));
+  const JONG_INDEX = new Map(JONG.map((j, i) => [j, i]));
+  const JUNG_COMBINE = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
+  const JUNG_SPLIT = { "ㅘ": ["ㅗ", "ㅏ"], "ㅙ": ["ㅗ", "ㅐ"], "ㅚ": ["ㅗ", "ㅣ"], "ㅝ": ["ㅜ", "ㅓ"], "ㅞ": ["ㅜ", "ㅔ"], "ㅟ": ["ㅜ", "ㅣ"], "ㅢ": ["ㅡ", "ㅣ"] };
+  const JONG_COMBINE = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+  const JONG_SPLIT = { "ㄳ": ["ㄱ", "ㅅ"], "ㄵ": ["ㄴ", "ㅈ"], "ㄶ": ["ㄴ", "ㅎ"], "ㄺ": ["ㄹ", "ㄱ"], "ㄻ": ["ㄹ", "ㅁ"], "ㄼ": ["ㄹ", "ㅂ"], "ㄽ": ["ㄹ", "ㅅ"], "ㄾ": ["ㄹ", "ㅌ"], "ㄿ": ["ㄹ", "ㅍ"], "ㅀ": ["ㄹ", "ㅎ"], "ㅄ": ["ㅂ", "ㅅ"] };
+  const HANGUL_BASE = 0xac00, HANGUL_LAST = 0xd7a3;
+  function syllable(cho, jung, jong) { return String.fromCharCode(HANGUL_BASE + (cho * 21 + jung) * 28 + jong); }
+  function decompose(ch) { const code = ch.charCodeAt(0) - HANGUL_BASE; return { cho: Math.floor(code / 588), jung: Math.floor((code % 588) / 28), jong: code % 28 }; }
+  function isSyllable(ch) { const c = ch.charCodeAt(0); return c >= HANGUL_BASE && c <= HANGUL_LAST; }
+  function isVowel(jamo) { return JUNG_INDEX.has(jamo); }
+
+  function inputJamo(text, jamo) {
+    const last = text ? text[text.length - 1] : "";
+    if (isVowel(jamo)) {
+      if (!last) return text + jamo;
+      if (isSyllable(last)) {
+        const d = decompose(last);
+        if (d.jong === 0) {
+          const cur = JUNG[d.jung];
+          const comb = JUNG_COMBINE[cur + jamo];
+          if (comb) return text.slice(0, -1) + syllable(d.cho, JUNG_INDEX.get(comb), 0);
+          return text + jamo;
+        }
+        const finalJamo = JONG[d.jong];
+        const parts = JONG_SPLIT[finalJamo] || [finalJamo];
+        const moving = parts[parts.length - 1];
+        const remain = parts.length > 1 ? JONG_INDEX.get(parts[0]) : 0;
+        if (!CHO_INDEX.has(moving)) return text + jamo;
+        return text.slice(0, -1) + syllable(d.cho, d.jung, remain) + syllable(CHO_INDEX.get(moving), JUNG_INDEX.get(jamo), 0);
+      }
+      if (JUNG_INDEX.has(last)) {
+        const comb = JUNG_COMBINE[last + jamo];
+        if (comb) return text.slice(0, -1) + comb;
+      }
+      if (CHO_INDEX.has(last)) return text.slice(0, -1) + syllable(CHO_INDEX.get(last), JUNG_INDEX.get(jamo), 0);
+      return text + jamo;
+    }
+    if (!last) return text + jamo;
+    if (isSyllable(last)) {
+      const d = decompose(last);
+      if (d.jong === 0) {
+        const idx = JONG_INDEX.get(jamo);
+        if (idx) return text.slice(0, -1) + syllable(d.cho, d.jung, idx);
+        return text + jamo;
+      }
+      const comb = JONG_COMBINE[JONG[d.jong] + jamo];
+      if (comb) return text.slice(0, -1) + syllable(d.cho, d.jung, JONG_INDEX.get(comb));
+      return text + jamo;
+    }
+    return text + jamo;
+  }
+  function deleteJamo(text) {
+    if (!text) return "";
+    const last = text[text.length - 1];
+    const head = text.slice(0, -1);
+    if (isSyllable(last)) {
+      const d = decompose(last);
+      if (d.jong !== 0) {
+        const parts = JONG_SPLIT[JONG[d.jong]];
+        if (parts) return head + syllable(d.cho, d.jung, JONG_INDEX.get(parts[0]));
+        return head + syllable(d.cho, d.jung, 0);
+      }
+      const parts = JUNG_SPLIT[JUNG[d.jung]];
+      if (parts) return head + syllable(d.cho, JUNG_INDEX.get(parts[0]), 0);
+      return head + CHO[d.cho];
+    }
+    if (JUNG_SPLIT[last]) return head + JUNG_SPLIT[last][0];
+    return head;
+  }
+
+  /* ======================================================================
+     2. On-screen keyboard
+     ====================================================================== */
+  const KEY_ROWS = [
+    [["ㅂ", "ㅃ"], ["ㅈ", "ㅉ"], ["ㄷ", "ㄸ"], ["ㄱ", "ㄲ"], ["ㅅ", "ㅆ"], ["ㅛ"], ["ㅕ"], ["ㅑ"], ["ㅐ", "ㅒ"], ["ㅔ", "ㅖ"]],
+    [["ㅁ"], ["ㄴ"], ["ㅇ"], ["ㄹ"], ["ㅎ"], ["ㅗ"], ["ㅓ"], ["ㅏ"], ["ㅣ"]],
+    ["shift", ["ㅋ"], ["ㅌ"], ["ㅊ"], ["ㅍ"], ["ㅠ"], ["ㅜ"], ["ㅡ"], "back"],
+    ["space", "clear", "go"],
+  ];
+  const ICON_SHIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 4.5 12H9v5h6v-5h4.5L12 3.5Z"></path><path d="M8 20h8"></path></svg>';
+  const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-5-7 5-7Z"></path><path d="m12 9 5 6M17 9l-5 6"></path></svg>';
+  let shiftOn = false, shiftKeyNode = null;
+
+  function updateShiftUI() {
+    if (shiftKeyNode) shiftKeyNode.setAttribute("aria-pressed", String(shiftOn));
+    el.shiftState.textContent = shiftOn ? "Shift 已开启 · 下一次字母生效" : "Shift 已关闭";
+    el.shiftState.classList.toggle("active", shiftOn);
+  }
+  function setInputValue(text) {
+    el.searchInput.value = text;
+    el.inputClear.hidden = !text.length;
+    el.searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function refocusInputAfterPointer(event, force) {
+    // 触屏点虚拟键盘时不要弹出手机系统键盘；鼠标/硬件键盘用户则把光标放回输入框。
+    if ((event.detail > 0 || force) && window.matchMedia("(pointer: fine)").matches) {
+      el.searchInput.focus({ preventScroll: true });
+      const end = el.searchInput.value.length;
+      try { el.searchInput.setSelectionRange(end, end); } catch (_) { /* type=search may not support it */ }
+    }
+  }
+  function buildKeyboard() {
+    const frag = document.createDocumentFragment();
+    for (const row of KEY_ROWS) {
+      const rowNode = make("div", "kb-row");
+      for (const def of row) {
+        const key = make("button", "key");
+        key.type = "button";
+        if (Array.isArray(def)) {
+          const base = def[0], shifted = def[1] || "";
+          key.textContent = base;
+          key.dataset.base = base;
+          if (shifted) {
+            key.dataset.shift = shifted;
+            key.appendChild(make("span", "shift", shifted));
+            key.setAttribute("aria-label", "键 " + base + "，按 Shift 可输入 " + shifted);
+            key.title = base + "（Shift → " + shifted + "）";
+          } else {
+            key.setAttribute("aria-label", "键 " + base);
+            key.title = base;
+          }
+          key.addEventListener("click", (event) => {
+            const useShift = shiftOn && key.dataset.shift;
+            setInputValue(inputJamo(el.searchInput.value, useShift ? key.dataset.shift : key.dataset.base));
+            if (shiftOn) { shiftOn = false; updateShiftUI(); }
+            refocusInputAfterPointer(event);
+          });
+        } else if (def === "shift") {
+          key.classList.add("util", "wide-shift");
+          shiftKeyNode = key;
+          key.innerHTML = ICON_SHIFT + "<span>Shift</span>";
+          key.setAttribute("aria-label", "Shift：切换紧音和 ㅒ ㅖ");
+          key.setAttribute("aria-pressed", "false");
+          key.title = "切换紧音 ㅃㅉㄸㄲㅆ 与 ㅒㅖ（用一次后自动关闭）";
+          key.addEventListener("click", () => { shiftOn = !shiftOn; updateShiftUI(); });
+        } else if (def === "back") {
+          key.classList.add("util", "wide-back");
+          key.innerHTML = ICON_BACK + "<span>退格</span>";
+          key.setAttribute("aria-label", "退格删除");
+          key.title = "退格（按韩文拼写逐步拆开）";
+          key.addEventListener("click", (event) => { setInputValue(deleteJamo(el.searchInput.value)); refocusInputAfterPointer(event); });
+        } else if (def === "space") {
+          key.classList.add("util", "space");
+          key.textContent = "空格";
+          key.setAttribute("aria-label", "输入空格");
+          key.addEventListener("click", (event) => { setInputValue(el.searchInput.value + " "); refocusInputAfterPointer(event); });
+        } else if (def === "clear") {
+          key.classList.add("util", "action");
+          key.textContent = "清空";
+          key.setAttribute("aria-label", "清空搜索框");
+          key.addEventListener("click", (event) => { setInputValue(""); refocusInputAfterPointer(event); });
+        } else if (def === "go") {
+          key.classList.add("util", "go");
+          key.textContent = "检索";
+          key.setAttribute("aria-label", "开始检索");
+          key.addEventListener("click", (event) => {
+            refocusInputAfterPointer(event, true);
+            if (el.searchForm.requestSubmit) el.searchForm.requestSubmit(); else runSearch(el.searchInput.value.trim(), { push: true });
+          });
+        }
+        rowNode.appendChild(key);
+      }
+      frag.appendChild(rowNode);
+    }
+    el.keyboard.replaceChildren(frag);
+    updateShiftUI();
+  }
+  function setKeyboardOpen(open) {
+    el.keyboardToggle.setAttribute("aria-expanded", String(open));
+    el.keyboardPanel.classList.toggle("collapsed", !open);
+    el.keyboardBody.hidden = !open;
+    el.keyboardToggleLabel.textContent = open ? "收起键盘" : "韩语键盘";
+  }
+
+  /* ======================================================================
+     3. Highlighting & small DOM helpers
+     ====================================================================== */
+  function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function expandHighlight(token) {
+    let variants = [""], i = 0;
+    while (i < token.length) {
+      if (token[i] === "(") {
+        const j = token.indexOf(")", i);
+        if (j > i + 1) {
+          const optional = token.slice(i + 1, j);
+          variants = variants.map((v) => v + optional).concat(variants);
+          i = j + 1;
+          continue;
+        }
+      }
+      const ch = token[i++];
+      variants = variants.map((v) => v + ch);
+    }
+    return variants;
+  }
+  function buildHighlightTerms(data) {
+    const set = new Set();
+    const add = (t) => {
+      t = (t || "").trim();
+      if (t && t.length <= 40) { set.add(t); set.add(t.toLowerCase()); }
+    };
+    for (const tok of data.tokens || []) {
+      add(tok);
+      for (const variant of expandHighlight(tok)) {
+        add(variant);
+        add(variant.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""));
+        if (variant.startsWith("表示")) add(variant.slice(2));
+        else if (variant.length >= 2 && variant.startsWith("表")) add(variant.slice(1));
+      }
+    }
+    return [...set].filter(Boolean).sort((a, b) => b.length - a.length);
+  }
+  function appendHighlighted(parent, text, terms) {
+    if (!terms || !terms.length) { parent.appendChild(document.createTextNode(text || "")); return; }
+    let re;
+    try { re = new RegExp(terms.map(escapeRegExp).join("|"), "giu"); } catch (_) { re = null; }
+    if (!re) { parent.appendChild(document.createTextNode(text || "")); return; }
+    let last = 0, m;
+    while ((m = re.exec(text || "")) !== null) {
+      if (!m[0].length) { re.lastIndex++; continue; }
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      parent.appendChild(make("mark", "", m[0]));
+      last = m.index + m[0].length;
+    }
+    if (last < (text || "").length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString("zh-CN"); }
+
+  /* ======================================================================
+     4. Search flow
+     ====================================================================== */
+  const HISTORY_KEY = "koreanGrammarSearch.recentQueries.v1";
+  const HISTORY_LIMIT = 6;
+  function cleanQuery(text) { return String(text || "").trim().replace(/\s+/g, " ").slice(0, 200); }
+  function loadHistory() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      if (!Array.isArray(parsed)) return [];
+      const seen = new Set(), out = [];
+      for (const item of parsed) {
+        const q = typeof item === "string" ? cleanQuery(item) : "";
+        const key = q.toLocaleLowerCase();
+        if (q && !seen.has(key)) { seen.add(key); out.push(q); }
+        if (out.length === HISTORY_LIMIT) break;
+      }
+      return out;
+    } catch (_) { return []; }
+  }
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (_) { /* private mode: keep this tab's history in memory */ }
+  }
+  function renderHistory() {
+    const items = state.history.slice(0, HISTORY_LIMIT);
+    el.historyChips.replaceChildren();
+    el.searchHistory.hidden = !items.length;
+    for (const q of items) {
+      const chip = make("button", "history-chip", q);
+      chip.type = "button"; chip.setAttribute("role", "listitem"); chip.title = "再次搜索：" + q;
+      chip.dataset.query = q;
+      el.historyChips.appendChild(chip);
+    }
+  }
+  function rememberQuery(rawQuery) {
+    const q = cleanQuery(rawQuery);
+    if (!q) return;
+    const key = q.toLocaleLowerCase();
+    state.history = [q].concat(state.history.filter((item) => item.toLocaleLowerCase() !== key)).slice(0, HISTORY_LIMIT);
+    saveHistory();
+    renderHistory();
+  }
+  function clearHistory() {
+    state.history = [];
+    try { localStorage.removeItem(HISTORY_KEY); } catch (_) { /* ignore unavailable storage */ }
+    renderHistory();
+    el.searchInput.focus({ preventScroll: true });
+  }
+  function updateFilterUI() {
+    for (const b of el.bookFilter.querySelectorAll(".filter-btn")) b.classList.toggle("active", b.dataset.book === state.filter);
+  }
+  function homeUrl() {
+    // Keep ?app=desktop (and any other host parameters) when leaving the results page.
+    const u = new URL(location.href);
+    u.searchParams.delete("q");
+    u.searchParams.delete("book");
+    return u.pathname + u.search + u.hash;
+  }
+  function showHome(push) {
+    state.seq++;
+    if (state.abort) state.abort.abort();
+    state.query = ""; state.filter = "all";
+    el.resultsView.hidden = true; el.homeView.hidden = false;
+    document.body.dataset.page = "home";
+    document.title = "韩语语法检索器";
+    el.searchInput.value = ""; el.inputClear.hidden = true;
+    el.resultsSearchInput.value = ""; el.resultsInputClear.hidden = true;
+    setKeyboardOpen(true);
+    renderHistory();
+    el.resultTitle.textContent = ""; el.resultMeta.textContent = ""; el.resultNotice.hidden = true;
+    el.entryColumns.replaceChildren(); el.systemWrap.replaceChildren(); el.emptyWrap.replaceChildren();
+    if (push) history.pushState({ page: "home" }, "", homeUrl());
+    window.scrollTo(0, 0);
+  }
+  function loadingCard(text) {
+    const box = make("div", "loading-box"); box.appendChild(make("span", "spinner")); box.appendChild(make("span", "", text)); return box;
+  }
+  async function runSearch(rawQuery, opts) {
+    opts = opts || {};
+    const q = (rawQuery || "").trim();
+    if (!q) { showHome(!!opts.push); return; }
+    if (opts.record) rememberQuery(q);
+    if (opts.filter) state.filter = opts.filter;
+    else if (opts.resetFilter) state.filter = "all";
+    if (!["all", "latest", "baifeng", "guoyu"].includes(state.filter)) state.filter = "all";
+    state.query = q;
+    if (el.searchInput.value !== q) el.searchInput.value = q;
+    el.inputClear.hidden = !q.length;
+    if (el.resultsSearchInput.value !== q) el.resultsSearchInput.value = q;
+    el.resultsInputClear.hidden = !q.length;
+    if (state.abort) state.abort.abort();
+    const ctrl = new AbortController(); state.abort = ctrl;
+    const seq = ++state.seq;
+    const url = "/api/search?q=" + encodeURIComponent(q) + "&book=" + state.filter + "&limit=6";
+    if (opts.push) {
+      const u = new URL(location.href); u.searchParams.set("q", q);
+      if (state.filter === "all") u.searchParams.delete("book"); else u.searchParams.set("book", state.filter);
+      history.pushState({ page: "results", q, book: state.filter }, "", u.pathname + u.search);
+    }
+    // Switch screens: the home page is completely hidden while results are shown.
+    el.homeView.hidden = true; el.resultsView.hidden = false;
+    document.body.dataset.page = "results";
+    document.title = q + " - 韩语语法检索器";
+    setKeyboardOpen(false);
+    window.scrollTo(0, 0);
+    el.resultTitle.replaceChildren(document.createTextNode("「"), make("span", "q", q), document.createTextNode("」的检索结果"));
+    el.resultMeta.textContent = "正在翻开三本书…";
+    el.resultNotice.hidden = true; el.entryColumns.replaceChildren(loadingCard("正在定位语法条目、比对原文页…"));
+    el.systemWrap.replaceChildren(); el.emptyWrap.replaceChildren();
+    updateFilterUI();
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (seq !== state.seq) return;
+      renderResults(data);
+    } catch (e) {
+      if (e.name === "AbortError" || seq !== state.seq) return;
+      console.error("search render failed:", e);
+      el.resultMeta.textContent = "检索未完成";
+      el.entryColumns.replaceChildren();
+      el.emptyWrap.replaceChildren(errorBox("检索暂时没有完成", "请确认本地服务仍在运行，然后再试一次。"));
+    }
+  }
+  function errorBox(title, msg) {
+    const d = make("div", "empty-state"); d.appendChild(make("p", "big", title)); d.appendChild(make("p", "", msg)); return d;
+  }
+  function renderResults(data) {
+    state.highlight = buildHighlightTerms(data);
+    state.query = data.query;
+    document.title = data.query + " - 韩语语法检索器";
+    el.resultTitle.replaceChildren(document.createTextNode("「"), make("span", "q", data.query), document.createTextNode("」的检索结果"));
+    const sg = data.system_group;
+    const entries = data.groups || [];
+    const entryTotal = entries.reduce((a, g) => a + g.total, 0);
+    const total = entryTotal + (sg ? sg.total : 0);
+    const meta = make("span");
+    meta.appendChild(make("b", "", String(total))); meta.appendChild(document.createTextNode(" 处命中 · " + data.took_ms + " ms"));
+    el.resultMeta.replaceChildren(meta);
+
+    // Notices
+    const notices = [];
+    if (data.fuzzy) notices.push("两本条目书里没有找到完全一致的写法，下面给出的是拼写相近的条目；请对照原书确认。");
+    if (sg && sg.matched_via && sg.total > 0) notices.push("《国语文法》是韩文原著，原文没有直接出现这个中文词。已按书中的韩文术语「" + sg.matched_via + "」定位原文页。");
+    if (data.aliases && data.aliases.length) notices.push("《白峰子》中「" + data.aliases[0].title + "」是参见条目，原书指向第 " + data.aliases[0].printed + " 页（PDF " + data.aliases[0].page_no + "）。");
+    if (notices.length) {
+      el.resultNotice.replaceChildren();
+      el.resultNotice.innerHTML = ICON_INFO; // static icon only
+      el.resultNotice.appendChild(make("span", "", notices.join("　")));
+      el.resultNotice.hidden = false;
+    } else el.resultNotice.hidden = true;
+
+    // Entry-based books
+    const visible = entries.filter((g) => !data.system_group || state.filter !== "guoyu");
+    el.entryColumns.replaceChildren();
+    el.entryColumns.classList.toggle("single", visible.length === 1);
+    for (const g of visible) el.entryColumns.appendChild(renderPane(g));
+    // If a filter asks for guoyu only there are no entry panes.
+    el.systemWrap.replaceChildren();
+    if (sg) el.systemWrap.appendChild(renderSystem(sg));
+    el.emptyWrap.replaceChildren();
+    if (total === 0) {
+      el.emptyWrap.appendChild(errorBox("三本书里都没有直接命中", "试试只留词干或词尾（如去掉助词），把接续写成不带括号的短形式，或换一个更常见的中文说法。也可以点上方键盘重新输入。"));
+    } else if (data.fuzzy && total > 0) {
+      // already explained in the amber notice
+    }
+  }
+  function renderPane(group) {
+    const m = META[group.id] || META[group.book_id] || META[group.bookId];
+    const m2 = m || { emblem: "书", title: group.title || group.short_title || "", short: group.short_title || group.title || "", accent: "#196a50" };
+    const pane = make("section", "book-pane " + group.id);
+    const head = make("header", "pane-head");
+    const ttl = make("div", "pane-title");
+    ttl.appendChild(make("span", "pane-emblem", m2.emblem));
+    const wt = make("div"); wt.appendChild(make("strong", "", m2.title)); ttl.appendChild(wt);
+    head.appendChild(ttl);
+    head.appendChild(make("span", "pane-count", group.total + " 条"));
+    pane.appendChild(head);
+    const list = make("div", "pane-list");
+    if (!group.results.length) {
+      const empty = make("div", "pane-empty"); empty.appendChild(make("strong", "", "这本书没有直接命中「" + state.query + "」")); empty.appendChild(make("span", "", "它按语法形式立目；可以换成更短的词尾，或看另一本怎么讲。")); list.appendChild(empty);
+    } else {
+      for (const r of group.results) list.appendChild(renderEntryCard(r, group));
+      if (group.total > group.results.length) list.appendChild(make("div", "pane-more", "只显示前 " + group.results.length + " 条，共 " + group.total + " 条。试试加上收音或更完整的语法形式缩小范围。"));
+    }
+    pane.appendChild(list);
+    return pane;
+  }
+  function renderEntryCard(r, group) {
+    const card = make("article", "entry-card");
+    const btn = make("button", "entry-hit"); btn.type = "button"; btn.dataset.entry = String(r.id);
+    btn.setAttribute("aria-label", "打开《" + r.book_title + "》" + r.title + " 原书第 " + r.page_no + " 页");
+    const top = make("span", "entry-top");
+    const title = make("span", "entry-title"); appendHighlighted(title, r.title, state.highlight); top.appendChild(title);
+    if (r.type_label) top.appendChild(make("span", "badge type", r.type_label));
+    top.appendChild(make("span", "badge pdf", "PDF " + r.page_no));
+    btn.appendChild(top);
+    if (r.summary) { const s = make("span", "entry-summary"); appendHighlighted(s, r.summary, state.highlight); btn.appendChild(s); }
+    if (r.hit_snippet) { const sn = make("span", "entry-snippet"); appendHighlighted(sn, r.hit_snippet, state.highlight); btn.appendChild(sn); }
+    const foot = make("span", "entry-foot");
+    const pos = make("span", "entry-pos"); pos.innerHTML = ICON_BOOK; // static
+    pos.appendChild(document.createTextNode((r.printed ? "原书印刷页 " + r.printed : "前置页 · 封面 / 目录 / 出版信息") + (r.page_end > r.page_no ? " · 跨至 PDF " + r.page_end : "")));
+    foot.appendChild(pos);
+    const open = make("span", "entry-open-label", "打开原书 "); open.appendChild(make("span", "arr", "→")); foot.appendChild(open);
+    btn.appendChild(foot);
+    btn.addEventListener("click", () => openEntry(r.id));
+    card.appendChild(btn);
+    return card;
+  }
+  function renderSystem(sg) {
+    const block = make("section", "system-block"); block.id = "systemBlock";
+    const head = make("header", "system-head");
+    const id = make("div", "system-id"); id.appendChild(make("span", "sys-emblem", "国"));
+    const wt = make("div"); wt.appendChild(make("h3", "", "国语文法")); id.appendChild(wt); head.appendChild(id);
+    const actions = make("div", "sys-actions");
+    const tocBtn = make("button", "ghost-btn"); tocBtn.type = "button"; tocBtn.innerHTML = ICON_TOC; tocBtn.appendChild(document.createTextNode("全书目录 · 24 章")); tocBtn.addEventListener("click", openToc); actions.appendChild(tocBtn);
+    head.appendChild(actions); block.appendChild(head);
+    const body = make("div", "sys-body");
+    if (!sg.results.length) {
+      const empty = make("div", "sys-empty"); empty.appendChild(make("strong", "", "《国语文法》原文里暂未定位到「" + state.query + "」"));
+      empty.appendChild(make("span", "", "可以换一个更概括的术语，或从目录进入相关章节。"));
+      const btn = make("button", "ghost-btn"); btn.type = "button"; btn.textContent = "浏览 24 章目录 →"; btn.addEventListener("click", openToc); empty.appendChild(btn); body.appendChild(empty);
+    } else {
+      const list = make("div", "sys-list");
+      sg.results.forEach((r, i) => {
+        const card = make("article", "sys-card"); const btn = make("button", "sys-hit"); btn.type = "button"; btn.dataset.sys = String(i);
+        const th = make("span", "sys-thumb"); const img = make("img", ""); img.loading = "lazy"; img.alt = "国语文法 原文第 " + r.page_no + " 页缩略图"; img.src = r.image_url; th.appendChild(img); btn.appendChild(th);
+        const info = make("span", "sys-info");
+        const row = make("span", "sys-meta-row");
+        if (r.chapter) row.appendChild(make("span", "sys-chapter", "第 " + r.chapter.chapter_no + " 章 · " + r.chapter.chapter_zh));
+        else row.appendChild(make("span", "sys-chapter plain", r.printed ? "导言 / 前置论述" : "前置页 · 封面 / 版权 / 序"));
+        row.appendChild(make("span", "badge page", "PDF " + r.page_no));
+        info.appendChild(row);
+        info.appendChild(make("span", "sys-page-title", r.chapter ? r.chapter.chapter_zh : "原文摘录"));
+        const sysTerms = sg.matched_via ? sg.matched_terms.map((t) => t.toLowerCase()) : state.highlight;
+        (r.snippets || []).slice(0, 2).forEach((sn, idx) => { const s = make("span", "sys-snippet"); appendHighlighted(s, sn, sysTerms); info.appendChild(s); });
+        const fr = make("span", "sys-foot-row");
+        fr.appendChild(make("span", "sys-pos", "PDF 第 " + r.page_no + " 页" + (r.printed ? " · 原书印刷页 " + r.printed : "")));
+        const open = make("span", "sys-open", "翻开这一页 "); open.appendChild(make("span", "arr", "→")); fr.appendChild(open);
+        info.appendChild(fr); btn.appendChild(info);
+        btn.addEventListener("click", () => openGuoyuResult(r));
+        card.appendChild(btn); list.appendChild(card);
+      });
+      body.appendChild(list);
+    }
+    if (sg.chapter_suggestions && sg.chapter_suggestions.length) {
+      const strip = make("div", "chapter-strip"); strip.appendChild(make("div", "chapter-strip-title", "相关章节 · 点击从章首开始读"));
+      const chips = make("div", "chapter-chips");
+      for (const ch of sg.chapter_suggestions) {
+        const b = make("button", "chapter-chip"); b.type = "button"; b.appendChild(make("span", "", "第 " + ch.chapter_no + " 章 · " + ch.chapter_zh)); b.appendChild(make("small", "", "p." + ch.page + " / PDF " + ch.pdf_page));
+        b.addEventListener("click", () => openBookPage("guoyu", ch.pdf_page, ch.chapter_zh + " · 章首", "guoyu"));
+        chips.appendChild(b);
+      }
+      strip.appendChild(chips); body.appendChild(strip);
+    }
+    block.appendChild(body); return block;
+  }
+
+  /* ======================================================================
+     6. 国语文法目录
+     ====================================================================== */
+  async function openToc() {
+    el.tocModal.hidden = false; document.body.classList.add("modal-open");
+    if (state.toc) { renderToc(); return; }
+    el.tocList.replaceChildren(loadingCard("正在打开目录…"));
+    try {
+      const res = await fetch("/api/toc/guoyu"); if (!res.ok) throw new Error("toc");
+      state.toc = await res.json(); renderToc();
+    } catch (_) { el.tocList.replaceChildren(errorBox("目录没有加载出来", "请稍后再试。")); }
+  }
+  function renderToc() {
+    const frag = document.createDocumentFragment();
+    for (const ch of state.toc.chapters) frag.appendChild(tocItem(String(ch.chapter_no).padStart(2, "0"), ch.chapter_ko, ch.chapter_zh, ch.page, ch.pdf_page));
+    const backWrap = make("div", "toc-back");
+    for (const b of state.toc.back) backWrap.appendChild(tocItem("附", b.ko, b.zh, b.page, b.pdf_page));
+    frag.appendChild(backWrap); el.tocList.replaceChildren(frag);
+  }
+  function tocItem(no, ko, zh, page, pdf) {
+    const b = make("button", "toc-item"); b.type = "button";
+    b.appendChild(make("span", "toc-no", no));
+    const words = make("span", "toc-words"); words.appendChild(make("span", "toc-ko", ko)); if (zh && zh !== ko) words.appendChild(make("span", "toc-zh", zh)); b.appendChild(words);
+    const pg = make("span", "toc-page"); pg.appendChild(document.createTextNode("印刷 " + page + " · ")); pg.appendChild(make("b", "", "PDF " + pdf)); b.appendChild(pg);
+    b.addEventListener("click", () => { closeToc(); openBookPage("guoyu", pdf, zh || ko, "guoyu"); });
+    return b;
+  }
+  function closeToc() { el.tocModal.hidden = true; syncBodyLock(); }
+
+  /* ======================================================================
+     7. 原书查看器
+     ====================================================================== */
+  function syncBodyLock() { document.body.classList.toggle("modal-open", !el.viewer.hidden || !el.tocModal.hidden); }
+  function setViewerShell(title, book) {
+    const m = META[book];
+    el.viewerTitle.textContent = title;
+    el.viewerBook.textContent = m ? m.short : "原书";
+    el.viewerBook.style.backgroundColor = m ? m.accent : "#196a50";
+  }
+  function showViewer() {
+    el.viewer.hidden = false; document.body.classList.add("modal-open");
+    el.viewerLoading.hidden = false; el.viewerLoading.lastElementChild.textContent = "正在翻到原书这一页…";
+    el.viewerImg.style.visibility = "hidden"; el.viewerOverlay.replaceChildren();
+  }
+  async function openEntry(id) {
+    const v = state.viewer; v.open = true; v.seq = (v.seq || 0) + 1; const seq = v.seq;
+    showViewer(); setViewerShell("正在读取条目…", "latest"); el.viewerCounter.textContent = "PDF —"; el.viewerSub.textContent = "";
+    try {
+      const res = await fetch("/api/entry/" + id); if (!res.ok) throw new Error("entry"); const d = await res.json();
+      if (!v.open || seq !== v.seq) return;
+      Object.assign(v, { mode: "entry", book: d.book_id, title: d.title, entryPage: d.page_no, boxes: [{ ...d.box, cls: "header" }], focusY: Math.max(8, (d.box.y1 + d.box.y2) / 2), originPage: d.page_no });
+      setViewerShell(d.title, d.book_id);
+      await gotoViewerPage(d.page_no, { seqCheck: seq });
+    } catch (_) {
+      if (seq !== v.seq) return;
+      el.viewerLoading.lastElementChild.textContent = "这一页没有加载出来，请关闭后再试。";
+    }
+  }
+  function openGuoyuResult(r) {
+    openBookPage("guoyu", r.page_no, r.chapter ? r.chapter.chapter_no + ". " + r.chapter.chapter_zh : "国语文法 · 原书阅读", "guoyu", { boxes: r.boxes || [], focusY: r.focus_y || 30 });
+  }
+  async function openBookPage(book, pageNo, title, bookForColor, opts) {
+    opts = opts || {};
+    const v = state.viewer; v.open = true; v.seq = (v.seq || 0) + 1; const seq = v.seq;
+    showViewer(); setViewerShell(title, bookForColor || book); el.viewerCounter.textContent = "PDF —"; el.viewerSub.textContent = "";
+    Object.assign(v, { mode: "page", book, title, entryPage: null, originPage: pageNo, boxes: opts.boxes || [], focusY: opts.focusY || 30 });
+    await gotoViewerPage(pageNo, { seqCheck: seq });
+  }
+  async function gotoViewerPage(pageNo, opts) {
+    opts = opts || {};
+    const v = state.viewer; if (!v.open) return;
+    const total = BOOK_PAGES[v.book] || 0;
+    if (pageNo < 1 || (total && pageNo > total)) return;
+    const seq = ++v.pageSeq || (v.pageSeq = 1);
+    el.viewerLoading.hidden = false; el.viewerLoading.lastElementChild.textContent = "正在翻到原书这一页…"; el.viewerImg.style.visibility = "hidden";
+    try {
+      const res = await fetch("/api/page/" + v.book + "/" + pageNo + "?t=" + Date.now()); if (!res.ok) throw new Error("page " + res.status); const d = await res.json();
+      if (!v.open || seq !== v.pageSeq) return;
+      v.page = pageNo; v.width = d.width; v.height = d.height; v.pageData = d;
+      v.currentBoxes = pageNo === v.originPage ? (v.boxes || []) : [];
+      v.currentFocus = pageNo === v.originPage ? v.focusY : 30;
+      el.viewerImg.src = d.image_url; el.viewerRaw.href = d.image_url;
+      await new Promise((resolve) => {
+        if (el.viewerImg.complete && el.viewerImg.naturalWidth) { resolve(); return; }
+        const done = () => { el.viewerImg.removeEventListener("load", done); el.viewerImg.removeEventListener("error", done); resolve(); };
+        el.viewerImg.addEventListener("load", done); el.viewerImg.addEventListener("error", done);
+      });
+      if (!v.open || seq !== v.pageSeq) return;
+      // 坐标以服务端保存的页面尺寸为准，图片可能带 EXIF 方向，以实际 natural 尺寸兜底。
+      v.renderW = el.viewerImg.naturalWidth || d.width; v.renderH = el.viewerImg.naturalHeight || d.height;
+      // pct 坐标属于存储的 width/height；若图片实际尺寸不同，仍然直接用 pct。
+      el.viewerImg.style.visibility = "visible"; el.viewerLoading.hidden = true;
+      renderOverlay();
+      updateViewerChrome();
+      fitViewer(v.currentFocus);
+    } catch (_) {
+      if (seq !== (v.pageSeq || 0)) return;
+      el.viewerLoading.hidden = false; el.viewerLoading.lastElementChild.textContent = "这一页没有加载出来。请检查服务后再试。";
+    }
+  }
+  function renderOverlay() {
+    const frag = document.createDocumentFragment(); const v = state.viewer;
+    for (const b of v.currentBoxes || []) {
+      const x1 = Number(b.x1), y1 = Number(b.y1), x2 = Number(b.x2), y2 = Number(b.y2);
+      if (![x1, y1, x2, y2].every(Number.isFinite) || x2 <= x1 || y2 <= y1) continue;
+      const box = make("div", "hit-box " + (b.cls || "line"));
+      box.style.left = x1 + "%"; box.style.top = y1 + "%"; box.style.width = (x2 - x1) + "%"; box.style.height = (y2 - y1) + "%";
+      frag.appendChild(box);
+    }
+    el.viewerOverlay.replaceChildren(frag);
+  }
+  function updateViewerChrome() {
+    const v = state.viewer; if (!v.page) return;
+    el.viewerCounter.textContent = "PDF " + v.page + (BOOK_PAGES[v.book] ? " / " + BOOK_PAGES[v.book] : "");
+    el.viewerSub.textContent = v.pageData.printed ? "原书印刷页 " + v.pageData.printed : "封面 / 版权 / 目录等前置页";
+    el.viewerPrev.disabled = !v.pageData.prev; el.viewerNext.disabled = !v.pageData.next;
+  }
+  function applyZoom(z) {
+    const v = state.viewer; if (!v.width) return;
+    z = Math.max(0.08, Math.min(4.5, z)); v.zoom = z;
+    el.pageWrap.style.width = v.width + "px"; el.pageWrap.style.height = v.height + "px";
+    el.pageWrap.style.transform = "scale(" + z + ")";
+    const sw = v.width * z, sh = v.height * z, sc = el.viewerScroll;
+    el.viewerSizer.style.width = sw + "px"; el.viewerSizer.style.height = sh + "px";
+    const topGap = Math.max(0, (sc.clientHeight - sh) / 2);
+    el.viewerSizer.style.marginTop = topGap + "px";
+    el.zoomLabel.textContent = Math.round(z / v.fit * 100) + "%";
+    sc.classList.toggle("can-pan", sw > sc.clientWidth + 2 || sh > sc.clientHeight + 2);
+  }
+  function fitViewer(focusY) {
+    const v = state.viewer, sc = el.viewerScroll; if (!v.width || !sc.clientWidth) return;
+    v.fit = Math.min((sc.clientWidth - 30) / v.width, (sc.clientHeight - 22) / v.height);
+    v.fit = Math.max(0.05, v.fit);
+    applyZoom(v.fit);
+    const top = Math.max(0, v.height * v.zoom * ((focusY === undefined ? 26 : focusY) / 100) - sc.clientHeight * 0.30);
+    const max = Math.max(0, v.height * v.zoom + Math.max(0, (sc.clientHeight - v.height * v.zoom) / 2) - sc.clientHeight);
+    sc.scrollTop = Math.min(top, max);
+    sc.scrollLeft = Math.max(0, (sc.scrollWidth - sc.clientWidth) / 2);
+  }
+  function zoomTo(target) {
+    const v = state.viewer, sc = el.viewerScroll; if (!v.zoom || !v.fit) return;
+    const old = v.zoom;
+    const cx = (sc.scrollLeft + sc.clientWidth / 2) / (v.width * old), cy = (sc.scrollTop + sc.clientHeight / 2) / (v.height * old);
+    applyZoom(Math.max(v.fit * 0.9, Math.min(v.fit * 6, target)));
+    const left = cx * v.width * v.zoom - sc.clientWidth / 2, top = cy * v.height * v.zoom - sc.clientHeight / 2;
+    requestAnimationFrame(() => { sc.scrollLeft = Math.max(0, left); sc.scrollTop = Math.max(0, top); });
+  }
+  function closeViewer() {
+    const v = state.viewer; v.open = false; v.seq++; v.pageSeq++; el.viewer.hidden = true; el.viewerImg.removeAttribute("src"); syncBodyLock();
+  }
+  // drag-to-pan (mouse / pen); touch keeps native inertial scroll
+  let drag = null;
+  el.viewerScroll.addEventListener("pointerdown", (e) => {
+    const sc = el.viewerScroll; if (e.pointerType === "touch" || e.button !== 0) return;
+    if (sc.scrollWidth <= sc.clientWidth + 2 && sc.scrollHeight <= sc.clientHeight + 2) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: sc.scrollLeft, top: sc.scrollTop };
+    sc.classList.add("dragging"); try { sc.setPointerCapture(e.pointerId); } catch (_) { /* noop */ }
+  });
+  el.viewerScroll.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    el.viewerScroll.scrollLeft = drag.left - (e.clientX - drag.x); el.viewerScroll.scrollTop = drag.top - (e.clientY - drag.y);
+  });
+  function endDrag(e) { if (!drag || (e && e.pointerId !== drag.id)) return; drag = null; el.viewerScroll.classList.remove("dragging"); }
+  el.viewerScroll.addEventListener("pointerup", endDrag); el.viewerScroll.addEventListener("pointercancel", endDrag);
+
+  /* ======================================================================
+     8. Events & boot
+     ====================================================================== */
+  el.searchForm.addEventListener("submit", (e) => { e.preventDefault(); runSearch(el.searchInput.value.trim(), { push: true, resetFilter: true, record: true }); });
+  el.resultsSearchForm.addEventListener("submit", (e) => { e.preventDefault(); runSearch(el.resultsSearchInput.value.trim(), { push: true, resetFilter: true, record: true }); });
+  el.resultsSearchInput.addEventListener("input", () => { el.resultsInputClear.hidden = !el.resultsSearchInput.value.length; });
+  el.resultsInputClear.addEventListener("click", () => { el.resultsSearchInput.value = ""; el.resultsInputClear.hidden = true; el.resultsSearchInput.focus({ preventScroll: true }); });
+  el.backHomeBtn.addEventListener("click", () => showHome(true));
+  el.historyChips.addEventListener("click", (e) => {
+    const chip = e.target.closest(".history-chip"); if (!chip) return;
+    setInputValue(chip.dataset.query);
+    runSearch(chip.dataset.query, { push: true, resetFilter: true, record: true });
+  });
+  el.historyClear.addEventListener("click", clearHistory);
+  window.addEventListener("storage", (e) => {
+    if (e.key !== HISTORY_KEY && e.key !== null) return;
+    state.history = loadHistory(); renderHistory();
+  });
+  el.searchInput.addEventListener("input", () => { el.inputClear.hidden = !el.searchInput.value.length; });
+  el.inputClear.addEventListener("click", () => { setInputValue(""); el.searchInput.focus({ preventScroll: true }); });
+  el.keyboardToggle.addEventListener("click", () => setKeyboardOpen(el.keyboardToggle.getAttribute("aria-expanded") !== "true"));
+  el.bookFilter.addEventListener("click", (e) => {
+    const b = e.target.closest(".filter-btn"); if (!b || !state.query) return;
+    runSearch(state.query, { push: true, filter: b.dataset.book });
+  });
+  el.viewerClose.addEventListener("click", closeViewer);
+  el.viewer.querySelector("[data-close-viewer]").addEventListener("click", closeViewer);
+  el.tocClose.addEventListener("click", closeToc);
+  el.tocModal.querySelector("[data-close-toc]").addEventListener("click", closeToc);
+  el.viewerFit.addEventListener("click", () => fitViewer(state.viewer.currentFocus));
+  el.zoomIn.addEventListener("click", () => zoomTo(state.viewer.zoom * 1.25));
+  el.zoomOut.addEventListener("click", () => zoomTo(state.viewer.zoom / 1.25));
+  el.viewerPrev.addEventListener("click", () => { const d = state.viewer.pageData; if (d && d.prev) gotoViewerPage(d.prev); });
+  el.viewerNext.addEventListener("click", () => { const d = state.viewer.pageData; if (d && d.next) gotoViewerPage(d.next); });
+  document.addEventListener("keydown", (e) => {
+    if (!el.tocModal.hidden) { if (e.key === "Escape") { e.preventDefault(); closeToc(); } return; }
+    if (el.viewer.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); closeViewer(); }
+    else if (e.key === "ArrowLeft") { const d = state.viewer.pageData; if (d && d.prev) gotoViewerPage(d.prev); }
+    else if (e.key === "ArrowRight") { const d = state.viewer.pageData; if (d && d.next) gotoViewerPage(d.next); }
+  });
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    if (el.viewer.hidden || !state.viewer.open) return;
+    clearTimeout(resizeTimer); resizeTimer = setTimeout(() => fitViewer(state.viewer.currentFocus), 140);
+  });
+  window.addEventListener("popstate", () => bootFromLocation(false));
+  function bootFromLocation(pushStateUnused) {
+    const p = new URLSearchParams(location.search), q = (p.get("q") || "").trim(), b = p.get("book") || "all";
+    if (q) runSearch(q, { filter: ["latest", "baifeng", "guoyu"].includes(b) ? b : "all" });
+    else showHome(false);
+  }
+  buildKeyboard();
+  state.history = loadHistory();
+  renderHistory();
+  bootFromLocation();
+})();

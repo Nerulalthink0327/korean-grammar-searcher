@@ -1,0 +1,14 @@
+# Server only needs the Python standard library.
+# Versions below are the ones validated in the indexing environment (Python 3.12).
+numpy==2.5.5
+pillow==13.0.0
+pymupdf==2.2
+opencv-python-headless==5.1.0.95
+rapidocr==3.10.1
+onnxruntime==1.32.0
+
+# Optional GPU acceleration on Windows uses an isolated DirectML runtime.
+# From the repository root (PowerShell or cmd.exe):
+#   pip install --no-deps --target .runtime\dml onnxruntime-directml==1.24.4
+# Without it ocr_engine.py uses CPU (slower); GRAMMAR_OCR_DML=0 also forces CPU.
+# Set GRAMMAR_ORT_DML_DIR if you install the DirectML runtime elsewhere.

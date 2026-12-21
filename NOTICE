@@ -1,0 +1,10 @@
+Korean Grammar Searcher
+Copyright 2026 Nerula
+
+This product includes software developed by Nerula
+and is licensed under the Apache License, Version 2.0.
+
+Third-party runtime dependencies (including Python, pywebview, pythonnet,
+pythonnet runtime, RapidOCR, ONNX Runtime, PyMuPDF, Pillow, NumPy and
+OpenCV) are distributed under their own licenses. See requirements.txt and
+their respective distributions for details.

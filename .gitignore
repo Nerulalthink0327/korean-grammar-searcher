@@ -1,0 +1,30 @@
+# Runtime data — never commit book scans, OCR, or the built index.
+/data/
+/source_books/
+/preview/
+/logs/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.pdf
+
+# Local environments and runtimes
+/.venv/
+/venv/
+/.runtime/
+__pycache__/
+*.py[cod]
+
+# Build outputs and binaries
+/build/
+/dist/
+*.exe
+*.spec
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

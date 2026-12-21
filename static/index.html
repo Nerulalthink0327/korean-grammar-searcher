@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="韩语语法检索器：输入韩语语法形式或中文说明，找到原书扫描页。">
+  <title>韩语语法检索器</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=5">
+  <link rel="stylesheet" href="/static/style.css?v=10">
+</head>
+<body data-page="home">
+  <main class="app-main">
+    <!-- 第 1 页：首页。只放名称、搜索框与韩语键盘，整体在视口正中。 -->
+    <section class="home-view" id="homeView" aria-labelledby="heroTitle">
+      <div class="home-inner">
+        <h1 id="heroTitle">韩语语法<span>检索器</span></h1>
+
+        <div class="lookup">
+          <form id="searchForm" class="search-form" role="search" autocomplete="off">
+            <span class="search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.6 4.6"></path></svg>
+            </span>
+            <input id="searchInput" name="q" type="search" inputmode="search" enterkeyhint="search" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入韩语语法或中文说明" aria-label="输入韩语语法或中文说明">
+            <button class="input-clear" id="inputClear" type="button" aria-label="清空输入" hidden>×</button>
+            <button class="search-btn" id="searchBtn" type="submit">搜索</button>
+          </form>
+
+          <div class="search-history" id="searchHistory" aria-label="最近搜索" hidden>
+            <div class="history-main">
+              <span class="history-label">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.1"></circle><path d="M10 6.1v4.1l2.7 1.7"></path></svg>
+                <span>最近搜索</span>
+              </span>
+              <div class="history-chips" id="historyChips" role="list"></div>
+            </div>
+            <button type="button" class="history-clear" id="historyClear" title="清除全部搜索历史" aria-label="清除全部搜索历史">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.6 5.7h12.8M8 5.7V4.2h4v1.5M5.5 5.7l.7 9.5h7.6l.7-9.5M8.4 8.5v4.1M11.6 8.5v4.1"></path></svg>
+              <span>清除</span>
+            </button>
+          </div>
+
+          <div class="keyboard-panel" id="keyboardPanel">
+            <div class="kb-head">
+              <div class="kb-title">
+                <span class="kb-badge">두벌식</span>
+                <strong>韩语键盘</strong>
+                <small>点按字母，自动拼成韩文</small>
+              </div>
+              <button type="button" class="keyboard-toggle" id="keyboardToggle" aria-expanded="true" aria-controls="keyboardBody">
+                <span id="keyboardToggleLabel">收起键盘</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"></path></svg>
+              </button>
+            </div>
+            <div class="kb-body" id="keyboardBody">
+              <div class="keyboard-wrap"><div id="keyboard" class="keyboard" role="group" aria-label="韩语두벌식屏幕键盘"></div></div>
+              <div class="kb-foot">
+                <span class="kb-example">例：依次点 <kbd>ㄱ</kbd> → <kbd>ㅓ</kbd> → <kbd>ㄴ</kbd> 拼成 <b>건</b>；再点 <kbd>ㅁ</kbd> → <kbd>ㅏ</kbd> → <kbd>ㄴ</kbd> → <kbd>ㅡ</kbd> → <kbd>ㄴ</kbd> 自动拼成 <b>건마는</b>。</span>
+                <span id="shiftState" class="shift-state">Shift 已关闭</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 页：结果页。独立成页，顶部有返回首页与再次搜索。 -->
+    <section id="resultsView" class="results-view" hidden>
+      <header class="results-nav">
+        <div class="results-nav-inner">
+          <button type="button" class="back-home" id="backHomeBtn" title="返回首页，查看最近搜索">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+            <span><span class="back-long">返回</span>首页</span>
+          </button>
+          <form id="resultsSearchForm" class="search-form results-search" role="search" autocomplete="off">
+            <span class="search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.6 4.6"></path></svg>
+            </span>
+            <input id="resultsSearchInput" name="q" type="search" inputmode="search" enterkeyhint="search" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入韩语语法或中文说明" aria-label="重新搜索韩语语法或中文说明">
+            <button class="input-clear" id="resultsInputClear" type="button" aria-label="清空输入" hidden>×</button>
+            <button class="search-btn results-search-btn" id="resultsSearchBtn" type="submit">搜索</button>
+          </form>
+          <div class="results-brand" aria-hidden="true">
+            <span class="results-brand-mark"><svg viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="5.8"></circle><path d="m15 15 4.2 4.2"></path></svg></span>
+            <span>韩语语法检索器</span>
+          </div>
+        </div>
+      </header>
+      <div class="results-container" aria-live="polite">
+        <div class="results-head">
+          <div><h2 id="resultTitle"></h2></div>
+          <div class="result-side">
+            <p id="resultMeta" class="result-meta"></p>
+            <div class="filter" id="bookFilter" role="group" aria-label="限定书目">
+              <button type="button" class="filter-btn active" data-book="all">全部</button>
+              <button type="button" class="filter-btn" data-book="latest">最新</button>
+              <button type="button" class="filter-btn" data-book="baifeng">白峰子</button>
+              <button type="button" class="filter-btn" data-book="guoyu">国语文法</button>
+            </div>
+          </div>
+        </div>
+        <div id="resultNotice" class="result-notice" hidden></div>
+        <div id="entryColumns" class="entry-columns"></div>
+        <div id="systemWrap"></div>
+        <div id="emptyWrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 原书查看器 -->
+  <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+    <div class="viewer-backdrop" data-close-viewer></div>
+    <div class="viewer-sheet">
+      <header class="viewer-bar">
+        <div class="viewer-titles"><span class="viewer-book" id="viewerBook"></span><strong id="viewerTitle"></strong></div>
+        <div class="viewer-tools">
+          <button type="button" class="icon-btn" id="viewerFit" title="缩放到适合窗口">适合窗口</button>
+          <div class="zoom-group" role="group" aria-label="缩放">
+            <button type="button" class="icon-btn round" id="zoomOut" aria-label="缩小">−</button>
+            <span id="zoomLabel" class="zoom-label">100%</span>
+            <button type="button" class="icon-btn round" id="zoomIn" aria-label="放大">＋</button>
+          </div>
+          <a class="icon-btn link" id="viewerRaw" href="#" target="_blank" rel="noopener">原图 ↗</a>
+          <button type="button" class="icon-btn round close" id="viewerClose" aria-label="关闭原书查看器">×</button>
+        </div>
+      </header>
+      <div class="viewer-stage" id="viewerStage">
+        <div class="viewer-loading" id="viewerLoading" hidden><span class="spinner"></span><span>正在翻到原书这一页…</span></div>
+        <div class="viewer-scroll" id="viewerScroll" tabindex="0" aria-label="原书扫描页，可滚动或拖动">
+          <div class="viewer-sizer" id="viewerSizer"><div class="page-wrap" id="pageWrap"><img id="viewerImg" alt="原书扫描页" draggable="false"><div id="viewerOverlay" class="viewer-overlay"></div></div></div>
+        </div>
+      </div>
+      <footer class="viewer-foot">
+        <button type="button" class="page-nav" id="viewerPrev">← 上一页</button>
+        <div class="viewer-position"><strong id="viewerCounter">PDF —</strong><span id="viewerSub"></span></div>
+        <span class="viewer-hint"><i></i>蓝框标出命中位置 · 放大后可拖动</span>
+        <button type="button" class="page-nav" id="viewerNext">下一页 →</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 国语文法目录 -->
+  <div class="toc-modal" id="tocModal" hidden role="dialog" aria-modal="true" aria-labelledby="tocTitle">
+    <div class="viewer-backdrop" data-close-toc></div>
+    <div class="toc-sheet">
+      <header>
+        <div><span class="toc-tag">국어문법 · 차례</span><h2 id="tocTitle">《国语文法》目录</h2></div>
+        <button type="button" class="icon-btn round" id="tocClose" aria-label="关闭目录">×</button>
+      </header>
+      <p class="toc-intro">全书 <strong>24 章</strong>，点击任一章节直达原书起始页；末尾附附录、参考文献与索引。</p>
+      <div id="tocList" class="toc-list"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=10" defer></script>
+</body>
+</html>
