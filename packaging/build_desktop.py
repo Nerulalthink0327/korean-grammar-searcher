@@ -71,6 +71,7 @@ def main() -> int:
         "--version-file", str(ROOT / "packaging" / "version_info.txt"),
         "--distpath", str(dist), "--workpath", str(work), "--specpath", str(spec),
         "--add-data", f"{ROOT / 'static'};static",
+        "--add-data", f"{ROOT / 'VERSION'};.",
         "--add-data", f"{STAGE / 'data' / 'grammar.db'};data",
         "--add-data", f"{pages / 'latest'};data/pages/latest",
         "--add-data", f"{pages / 'baifeng'};data/pages/baifeng",

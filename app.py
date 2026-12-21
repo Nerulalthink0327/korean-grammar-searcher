@@ -23,7 +23,7 @@ from itertools import product
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from common import BOOKS, BOOK_BY_ID, DATA_DIR, DB_PATH, ROOT, connect, init_db, norm_text
+from common import BOOKS, BOOK_BY_ID, DATA_DIR, DB_PATH, ROOT, VERSION, connect, init_db, norm_text
 
 STATIC_DIR = ROOT / "static"
 HOST = os.environ.get("GRAMMAR_HOST", "127.0.0.1")
@@ -521,7 +521,7 @@ def page_detail(con: sqlite3.Connection, book_id: str, page_no: int) -> dict | N
 # HTTP
 # ---------------------------------------------------------------------------
 class Handler(BaseHTTPRequestHandler):
-    server_version = "KoreanGrammarSearch/5.1"
+    server_version = f"KoreanGrammarSearch/{VERSION}"
 
     def log_message(self, fmt, *args):
         if os.environ.get("GRAMMAR_ACCESS_LOG"):

@@ -6,6 +6,12 @@
 
 ![纯白词典风首页：只有名称、搜索框、韩语屏幕键盘与最近搜索](docs/preview.png)
 
+## 版本
+
+- 当前版本：**v1.0.0**（2026-12-21），首个公开源码发布基线。
+- 版本号以仓库根目录的 [VERSION](VERSION) 为准，更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+- 版本更新使用语义化版本号与带注释的 Git 标签（如 `v1.0.0`）；每次发布同步更新 `VERSION`、`CHANGELOG.md`、提交说明与 GitHub Release。
+
 ## 功能特点
 
 - **纯白词典风界面**：首页只保留名称、搜索框、韩语屏幕键盘和最近搜索；搜索后进入独立结果页，不再把结果铺在首页下方。
@@ -27,6 +33,8 @@
 ├── ocr_engine.py             # 中韩双模型 OCR 与逐字融合
 ├── desktop_app.py            # Windows 桌面窗口 + 内嵌私有服务
 ├── static/                   # 原生 HTML / CSS / JS，无前端构建步骤
+├── VERSION                   # 当前版本号（单一来源）
+├── CHANGELOG.md              # 版本更新记录
 ├── tools/                    # 版面探测、标题二次识别、词条抽取等实验脚本
 ├── packaging/                # 图标/启动图生成、PyInstaller 构建与 runtime hook
 ├── assets/                   # 项目原创图标与启动画面

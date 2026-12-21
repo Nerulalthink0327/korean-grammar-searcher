@@ -10,6 +10,8 @@ from pathlib import Path
 # In a PyInstaller one-file build, bundled data lives under sys._MEIPASS.
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 DATA_DIR = Path(os.environ.get("GRAMMAR_DATA_DIR", ROOT / "data"))
+VERSION_FILE = ROOT / "VERSION"
+VERSION = VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.is_file() else "0.0.0+dev"
 DB_PATH = DATA_DIR / "grammar.db"
 PAGES_DIR = DATA_DIR / "pages"
 # Put your own, lawfully obtained source PDFs here, or point GRAMMAR_SRC_DIR
