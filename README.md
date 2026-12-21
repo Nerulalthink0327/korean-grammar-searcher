@@ -1,26 +1,12 @@
 # 韩语语法检索器 · Korean Grammar Searcher
 
-[中文](#中文简介) · [English](#english-overview) · [한국어](#한국어-소개)
+**简体中文** · [English](README.en.md) · [한국어](README.ko.md)
 
 ## 产品简介
-
-### 中文简介
 
 **韩语语法检索器（Korean Grammar Searcher）** 是一款可离线运行、面向韩语学习与研究的本机语法检索和原文对照阅读工具。它把你合法持有的扫描版韩语语法书变成私有、可检索的本地知识库：输入韩语语法形式或中文概念，即可按书查看相关词条或论述，再一键打开对应的原书扫描页，用半透明高亮框核对命中位置。它可以在本机浏览器中运行，也可以打包为带原生窗口的 Windows 桌面程序；提供白底词典风界面、独立的搜索结果页、最近搜索、韩语屏幕键盘，以及支持缩放、拖动和翻页的原文查看器。
 
 > **本仓库只含脱敏源代码。** 不包含任何语法书的 PDF、扫描页面、OCR 文本、词条数据、目录译文、检索数据库、模型权重或打包后的 exe。要运行完整检索，需要你自己提供有权使用的资料并在本机建立索引。
-
-### English Overview
-
-**Korean Grammar Searcher** is an offline, privacy-friendly lookup and source-comparison tool for learners and researchers of Korean grammar. It turns scanned Korean grammar books in your lawful possession into a private, searchable local library: enter a Korean grammar form or a Chinese concept, review matching entries or passages grouped by book, and jump straight to the corresponding original scanned page with a translucent highlight marking the hit. It runs either in your local browser or as a native Windows desktop application, featuring a clean white dictionary-style interface, a dedicated search-results page, recent searches, an on-screen Korean keyboard, and a zoomable source viewer with drag and page navigation.
-
-> **This repository contains sanitized source code only.** It does not include or distribute any book PDFs, page scans, OCR text, entry data, translated tables of contents, search databases, model weights, or packaged executables. Full search requires you to provide your own lawfully obtained material and build the index locally.
-
-### 한국어 소개
-
-**Korean Grammar Searcher(한국어 문법 검색기)**는 한국어 문법을 학습하고 연구하는 사용자를 위한 오프라인 로컬 문법 검색 및 원문 대조 읽기 도구입니다. 사용자가 적법하게 보유한 스캔본 한국어 문법서를 비공개로 검색할 수 있는 로컬 지식 베이스로 바꾸어 줍니다. 한국어 문법 형태나 중국어 개념어를 입력하면 책별로 관련 표제어나 논의 부분을 확인할 수 있고, 해당 원서 스캔 페이지로 바로 이동해 반투명 강조 상자로 일치 위치를 대조할 수 있습니다. 로컬 브라우저에서 실행하거나 네이티브 창을 갖춘 Windows 데스크톱 앱으로 패키징할 수 있으며, 깔끔한 흰색 사전 스타일 UI, 독립된 검색 결과 화면, 최근 검색, 화상 한글 키보드, 확대·드래그·페이지 이동을 지원하는 원문 뷰어를 제공합니다.
-
-> **이 저장소에는 비식별화된 소스 코드만 포함되어 있습니다.** 문법서 PDF, 스캔 이미지, OCR 텍스트, 표제어 데이터, 번역된 목차, 검색 데이터베이스, 모델 가중치, 패키징된 실행 파일은 포함되거나 배포되지 않습니다. 전체 검색 기능을 이용하려면 사용자가 적법하게 확보한 자료를 직접 준비하고 로컬에서 색인을 구축해야 합니다.
 
 ---
 
@@ -35,7 +21,7 @@
 ## 功能特点
 
 - **纯白词典风界面**：首页只保留名称、搜索框、韩语屏幕键盘和最近搜索；搜索后进入独立结果页，不再把结果铺在首页下方。
-- **真正的两頁交互**：结果页有「返回首页」、顶部搜索栏与「修改」；返回首页可看到最近搜索，点击即可再次搜索。刷新后，搜索词、筛选与最近记录仍可恢复。
+- **真正的两页交互**：结果页有「返回首页」、顶部搜索栏与「修改」；返回首页可看到最近搜索，点击即可再次搜索。刷新后，搜索词、筛选与最近记录仍可恢复。
 - **韩语屏幕键盘**：纯前端实现标准 두벌식 自动组合／拆分收音；`Shift` 输入紧音与复合元音，支持退格、清空、检索与键盘折叠。不会韩语输入法也能直接拼词。
 - **三书对照搜索**：两本采用词条编排的书按语法点命中条目卡；第三本按章论述的学术专著按原文段落与章节定位。结果按书分栏，可单独筛选。
 - **原文是唯一依据**：点开条目或段落即加载原书扫描页，支持缩放、拖动、翻页；命中位置用半透明蓝框标出。OCR 只帮助定位，不替代原文。
@@ -55,6 +41,8 @@
 ├── static/                   # 原生 HTML / CSS / JS，无前端构建步骤
 ├── VERSION                   # 当前版本号（单一来源）
 ├── CHANGELOG.md              # 版本更新记录
+├── README.en.md              # English README
+├── README.ko.md              # 한국어 README
 ├── tools/                    # 版面探测、标题二次识别、词条抽取等实验脚本
 ├── packaging/                # 图标/启动图生成、PyInstaller 构建与 runtime hook
 ├── assets/                   # 项目原创图标与启动画面
