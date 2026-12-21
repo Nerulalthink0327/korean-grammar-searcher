@@ -7,7 +7,7 @@
   <meta name="description" content="韩语语法检索器：输入韩语语法形式或中文说明，找到原书扫描页。">
   <title>韩语语法检索器</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=5">
-  <link rel="stylesheet" href="/static/style.css?v=15">
+  <link rel="stylesheet" href="/static/style.css?v=17">
 </head>
 <body data-page="home">
   <!-- 顶部双模式：在语法首页、语法结果页、页码检索页始终位于界面最上方 -->
@@ -133,7 +133,6 @@
       <div class="page-lookup-inner">
         <header class="page-lookup-head">
           <h1 id="pageLookupTitle">页码检索</h1>
-          <p>选择一本书，输入原书印刷页码，直接翻到原书页面。</p>
         </header>
 
         <div class="page-books" id="pageBooks" role="radiogroup" aria-label="选择书籍">
@@ -154,16 +153,25 @@
           </button>
         </div>
 
+        <div class="page-pad-dock">
         <form id="pageLookupForm" class="page-lookup-form" novalidate autocomplete="off">
-          <div class="page-selected empty" id="pageSelected">
-            <span class="page-selected-label">当前书籍</span>
-            <strong id="pageSelectedTitle">尚未选择</strong>
+          <div class="page-form-top">
+            <div class="page-selected empty" id="pageSelected">
+              <span class="page-selected-label">当前书籍</span>
+              <strong id="pageSelectedTitle">尚未选择</strong>
+            </div>
+            <div class="kb-zoom page-zoom" id="pageZoom" role="group" aria-label="数字键盘缩放">
+              <button type="button" class="kb-zoom-btn" id="pageZoomOut" aria-label="缩小数字键盘" title="缩小数字键盘">−</button>
+              <span class="kb-zoom-label" id="pageZoomLabel" aria-live="polite">100%</span>
+              <button type="button" class="kb-zoom-btn" id="pageZoomIn" aria-label="放大数字键盘" title="放大数字键盘">＋</button>
+            </div>
           </div>
           <div class="page-input-row">
             <label for="pageInput">原书页码</label>
             <div class="page-input-wrap">
               <input id="pageInput" name="page" type="text" inputmode="none" maxlength="7" autocomplete="off" spellcheck="false" placeholder="输入页码" aria-label="原书印刷页码" aria-describedby="pageMessage">
-              <span aria-hidden="true">页</span>
+              <span class="page-placeholder" aria-hidden="true">输入页码</span>
+              <span class="page-unit" aria-hidden="true">页</span>
             </div>
           </div>
           <div id="pageMessage" class="page-message" role="alert" hidden></div>
@@ -188,6 +196,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
           </button>
         </form>
+        </div>
       </div>
     </section>
   </main>
@@ -237,6 +246,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=15" defer></script>
+  <script src="/static/app.js?v=17" defer></script>
 </body>
 </html>

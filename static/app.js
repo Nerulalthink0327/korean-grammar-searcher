@@ -18,6 +18,7 @@
     entryColumns: $("entryColumns"), systemWrap: $("systemWrap"), emptyWrap: $("emptyWrap"),
     pageLookupView: $("pageLookupView"), pageBooks: $("pageBooks"), pageLookupForm: $("pageLookupForm"), pageSelected: $("pageSelected"), pageSelectedTitle: $("pageSelectedTitle"),
     pageInput: $("pageInput"), pageMessage: $("pageMessage"), numPad: $("numPad"), pageJump: $("pageJump"),
+    pageZoomOut: $("pageZoomOut"), pageZoomIn: $("pageZoomIn"), pageZoomLabel: $("pageZoomLabel"),
     viewer: $("viewer"), viewerBook: $("viewerBook"), viewerTitle: $("viewerTitle"), viewerRaw: $("viewerRaw"),
     viewerClose: $("viewerClose"), viewerFit: $("viewerFit"), zoomOut: $("zoomOut"), zoomIn: $("zoomIn"), zoomLabel: $("zoomLabel"),
     viewerStage: $("viewerStage"), viewerLoading: $("viewerLoading"), viewerScroll: $("viewerScroll"),
@@ -343,13 +344,18 @@
     state.kbZoomIndex = Math.max(0, Math.min(KB_ZOOM_LEVELS.length - 1, index));
     const scale = KB_ZOOM_LEVELS[state.kbZoomIndex];
     el.homeView.style.setProperty("--kb-scale", String(scale));
+    el.pageLookupView.style.setProperty("--kb-scale", String(scale));
     el.kbZoomLabel.textContent = Math.round(scale * 100) + "%";
+    el.pageZoomLabel.textContent = Math.round(scale * 100) + "%";
     el.kbZoomOut.disabled = state.kbZoomIndex === 0;
+    el.pageZoomOut.disabled = state.kbZoomIndex === 0;
     el.kbZoomIn.disabled = state.kbZoomIndex === KB_ZOOM_LEVELS.length - 1;
+    el.pageZoomIn.disabled = state.kbZoomIndex === KB_ZOOM_LEVELS.length - 1;
     // Deliberately session-only: every app launch or page refresh starts at 100%.
   }
   function loadKeyboardScale() {
-    if (IS_DESKTOP_APP) setKeyboardScale(1); else el.kbZoomLabel.textContent = "100%";
+    if (IS_DESKTOP_APP) setKeyboardScale(1);
+    else { el.kbZoomLabel.textContent = "100%"; el.pageZoomLabel.textContent = "100%"; }
   }
 
   /* ---------- 页码检索：印刷页校验 → PDF 页 → 原书查看器 ---------- */
@@ -816,6 +822,8 @@
   el.pageTab.addEventListener("click", () => { if (state.mode === "pages") return; showPageLookup(true); });
   el.kbZoomOut.addEventListener("click", () => setKeyboardScale(state.kbZoomIndex - 1));
   el.kbZoomIn.addEventListener("click", () => setKeyboardScale(state.kbZoomIndex + 1));
+  el.pageZoomOut.addEventListener("click", () => setKeyboardScale(state.kbZoomIndex - 1));
+  el.pageZoomIn.addEventListener("click", () => setKeyboardScale(state.kbZoomIndex + 1));
   el.pageBooks.addEventListener("click", (e) => {
     const b = e.target.closest(".page-book"); if (!b) return;
     selectPageBook(b.dataset.book);
