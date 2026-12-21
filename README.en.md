@@ -14,14 +14,15 @@
 
 ## Version
 
-- Current version: **v1.1.1** (2026-12-21), refining spacing and alignment on the page-lookup screen, adding numeric-keypad scaling, and simplifying keyboard hints.
+- Current version: **v1.2.0** (2026-12-21), adding a third **Korean Grammar (国语文法)** entrance with the original chapter tree, a grammar-form index sortable three ways, and direct highlighted jumps to source pages.
 - The [VERSION](VERSION) file at the repository root is the source of truth for the version number; see [CHANGELOG.md](CHANGELOG.md) for release notes.
 - Releases follow Semantic Versioning with annotated Git tags (for example `v1.0.0`); each release updates `VERSION`, `CHANGELOG.md`, the commit message, and the GitHub Release together.
 
 ## Features
 
-- **Clean white dictionary-style interface**: a lightweight switch at the top offers **Grammar search** and **Page lookup**. The grammar home page keeps only the name, search bar, on-screen Korean keyboard, and recent searches. Its main block is centered both horizontally and vertically in the desktop app, whether the window is restored or maximized.
+- **Clean white dictionary-style interface**: a lightweight switch at the top offers **Grammar search**, **Page lookup**, and **Korean Grammar (国语文法)**. The grammar home page keeps only the name, search bar, on-screen Korean keyboard, and recent searches. Its main block is centered both horizontally and vertically in the desktop app, whether the window is restored or maximized.
 - **Independent multi-page interaction**: the grammar home, search-results, and page-lookup screens are separate pages; results never expand underneath the home page. Submitting a search opens the results page with **Back to home**, the current query field, and the search button. Returning home reveals recent searches for another click-to-search. Refresh and browser back/forward restore the right page, query, and filter.
+- **Dedicated page for Korean Grammar (国语文法)**: the third top-level page offers two views. The **chapter tree** presents 24 original chapters with 509 curated catalog nodes, plus entries for the appendix and back matter. The **grammar-form index** contains the first 90 verified forms explicitly listed by the original, showing the Korean form, a Chinese gloss, a functional category, the source section, printed page, and PDF page. Sort by functional category (가나다 within each group), by Korean 가나다 order, or by original page number; both views share a filter with highlighted matches. Later 1.2.x releases will continue expanding coverage from this usable base.
 - **Jump to a printed page**: switch to **Page lookup**, choose a book, then enter its printed page number using the on-screen 0–9 keypad or your keyboard. The placeholder inside the input is vertically centered, disappears while a number is shown, and returns when cleared. Missing-book, empty, non-numeric, and out-of-range inputs each get a clear message stating the selected book, the entered value, and the allowed range. A valid page opens the original-page viewer; readable URL parameters and browser back are supported.
 - **On-screen Korean keyboard**: a pure front-end implementation of the standard 두벌식 layout with automatic composition and decomposition of final consonants (받침). `Shift` enters tense consonants and compound vowels; backspace, clear, search, and keyboard collapse are supported. Help and `Shift` status remain visible on mobile too. You can compose words without a Korean input method installed.
 - **Whole-module scaling in the desktop app**: only the native desktop window shows `− / +` at the lower right of the Korean keyboard on the grammar home page and at the upper right of the page-lookup form. Both controls share one session scale of 80% / 100% / 120%. Changing it scales the Korean keyboard and the numeric-keypad page together, including keys, text, spacing, and controls; each page's search field and book cards stay stable, and the layout remains centered without horizontal overflow. Nothing changes unless `+ / −` is pressed, and a refresh or restart returns to 100%. Browser tabs and mobile stay at 100% and hide these controls.
@@ -41,7 +42,7 @@
 ├── indexer.py                # PDF → page JPEGs, OCR → SQLite
 ├── ocr_engine.py             # Chinese + Korean dual-model OCR and line-level fusion
 ├── desktop_app.py            # Native Windows window + embedded private service
-├── static/                   # Vanilla HTML / CSS / JS, no front-end build step
+├── static/                   # Vanilla HTML / CSS / JS and derived Korean Grammar catalog data; no build step
 ├── VERSION                   # Current version number (single source of truth)
 ├── CHANGELOG.md              # Release history
 ├── README.en.md              # English README

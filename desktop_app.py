@@ -16,7 +16,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 APP_NAME = "韩语语法检索器"
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 APP_ID = "KoreanGrammarSearch"
 
 

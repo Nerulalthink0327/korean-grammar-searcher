@@ -134,6 +134,20 @@ def phrase_variants(terms: list[list[str]]) -> list[str]:
     return out
 
 
+def guoyu_catalog_public() -> dict | None:
+    """Bundled, hand-curated reading catalog for 国语文法 (no book scans).
+
+    The file ships with the public source; it contains only original-language
+    headings, a short batch of explicit grammar forms and normalized page / line
+    references, never OCR pages or book images.
+    """
+    try:
+        data = json.loads((STATIC_DIR / "guoyu_catalog.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and isinstance(data.get("chapters"), list) else None
+
+
 def bigrams(s: str) -> set[str]:
     return {s[i : i + 2] for i in range(len(s) - 1)} if len(s) > 1 else {s}
 
@@ -586,6 +600,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/toc/guoyu":
                 self._json({"chapters": toc_public(), "back": [{"ko": k, "zh": z, "page": p, "pdf_page": p + 4} for k, z, p in GUOYU_BACK]})
+                return
+            if path == "/api/guoyu/catalog":
+                catalog = guoyu_catalog_public()
+                if catalog is None:
+                    self._json({"error": "catalog not found"}, 404)
+                else:
+                    self._json(catalog)
                 return
             if path == "/api/search":
                 q = (qs.get("q") or [""])[0]
